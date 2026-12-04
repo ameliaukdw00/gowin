@@ -1,0 +1,67 @@
+/* =====================================================================
+   CETAK / PDF — hanya KOP SURAT (berlogo) + TABEL DATA
+   Dimuat setelah style.css dengan media="print"
+   ===================================================================== */
+@page { size: A4 portrait; margin: 1.5cm; }
+
+@media print {
+    /* --- Sembunyikan semua selain kop surat & tabel --- */
+    header, nav, footer, .modal-overlay,
+    .tombol-kembali-hp, .section-head,
+    .summary-grid-v2, .summary-grid, .rekap-grid,
+    .filter-bar, .top-action-row, .dusun-nav-chips, .kadus-card,
+    #bannerSumber, #btnLogin, #btnLogout, #btnTambahWarga, #btnTambahData,
+    .status-role-badge, .no-print,
+    #containerTabDusun, #containerTabRT,
+    button:not(.badge-status), input, select, .btn-detail-link, .btn-scan {
+        display: none !important;
+    }
+
+    /* kolom Aksi / Foto tidak ikut dicetak */
+    #kolomAksi, td:has(> .btn-edit),
+    th.no-print, td.no-print { display: none !important; }
+
+    body { background: #fff !important; color: #000 !important; font-size: 11pt; }
+
+    /* --- Kop surat dengan logo --- */
+    .print-letterhead {
+        display: flex !important;
+        align-items: center;
+        gap: 14px;
+        text-align: center;
+        border-bottom: 3px double #000;
+        padding-bottom: 10px;
+        margin: 0 0 18px 0;
+    }
+    .print-letterhead::after { content: ''; width: 80px; flex-shrink: 0; }  /* penyeimbang logo */
+    .print-letterhead .kop-logo { width: 80px; height: auto; flex-shrink: 0; }
+    .print-letterhead .kop-teks { flex: 1; }
+    .print-letterhead hr { display: none; }
+    .print-letterhead h3 { font-size: 13pt; margin: 0; text-transform: uppercase; }
+    .print-letterhead h2 { font-size: 16pt; margin: 3px 0; text-transform: uppercase; }
+    .print-letterhead p { font-size: 10pt; margin: 2px 0; }
+
+    /* --- Tabel --- */
+    .detail-container, .detail-page-container, .rekap-container, .admin-container {
+        max-width: 100% !important; margin: 0 !important; padding: 0 !important;
+    }
+    .table-box, .table-box-custom, .control-box {
+        border: none !important; box-shadow: none !important; background: #fff !important;
+        padding: 0 !important; margin: 0 0 16px 0 !important; overflow: visible !important;
+    }
+    h3 { color: #000 !important; }
+    table { width: 100% !important; border-collapse: collapse !important; }
+    table th, table td {
+        border: 1px solid #000 !important; padding: 5px 7px !important;
+        font-size: 9.5pt !important; color: #000 !important;
+    }
+    table th { background: #e9edf3 !important; color: #000 !important;
+               -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; }
+
+    /* status (mis. Lunas / Belum Lunas) tampil sebagai teks biasa */
+    .badge-status { display: inline !important; background: none !important; border: none !important;
+                    padding: 0 !important; color: #000 !important; font-weight: 700; }
+    .badge { background: none !important; border: none !important; padding: 0 !important; color: #000 !important; }
+}

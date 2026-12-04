@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rekapitulasi Kategori Data — Desa Gondang Winangun</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="print.css" media="print">
+    <!-- Pustaka JavaScript Supabase & DataService -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data-service.js"></script>
+    <style>
+        .detail-page-container { max-width: 1180px; margin: 30px auto 60px auto; padding: 0 20px; }
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .summary-card { background: #ffffff; border: 1.5px solid var(--line); border-radius: 16px; padding: 22px; text-align: center; box-shadow: 0 10px 30px -15px rgba(18, 35, 63, 0.08); }
+        .summary-card .val { font-family: var(--font-display); font-size: 30px; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
+        .summary-card .lbl { font-size: 12.5px; color: #525c73; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+
+        .table-box-custom { background: #ffffff; border: 1.5px solid var(--line); border-radius: 18px; padding: 25px; box-shadow: 0 10px 30px -15px rgba(18, 35, 63, 0.08); overflow-x: auto; }
+        table.data-table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 15px; }
+        table.data-table th { background-color: var(--navy); color: #ffffff; padding: 12px 14px; font-size: 13.5px; font-family: var(--font-display); }
+        table.data-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; color: var(--ink); vertical-align: middle; }
+        table.data-table tr:hover { background-color: #f8f9fc; }
+        .btn-link-dusun { color: var(--blue); text-decoration: none; font-weight: 700; }
+        .btn-link-dusun:hover { text-decoration: underline; }
+    </style>
+</head>
+<body style="background-color: #f4f6f9;">
+
+<!-- KOP SURAT PRINT RESMI -->
+<div class="print-letterhead">
+    <img src="logo-kop.png" class="kop-logo" alt="Lambang Kabupaten Temanggung">
+    <div class="kop-teks">
+    <h3>PEMERINTAH KABUPATEN TEMANGGUNG</h3>
+    <h3>KECAMATAN NGADIREJO</h3>
+    <h2>PEMERINTAH DESA GONDANG WINANGUN</h2>
+    <p>Alamat: Jl. Ngadirejo - Nglarug km 1, Desa Gondang Winangun, Kode Pos 56255</p>
+    <p id="printTitleKategori"><strong>REKAPITULASI DATA DESA RESMI</strong></p>
+    <hr style="border: 1px solid #000; margin-top: 8px;">
+</div>
+</div>
+<header>
+    <nav>
+        <a href="index.html" class="logo">
+            <img src="logo-ngadirejo.jpg" alt="Logo Desa" class="logo-gambar">
+            <span>GOWIN<small>Rekapitulasi Kategori Data</small></span>
+        </a>
+        <div class="nav-links">
+            <a href="index.html" style="color: var(--blue); font-weight: 600;">&larr; Kembali ke Beranda</a>
+            <a href="penduduk.html">Data Penduduk</a>
+            <a href="admin.html" style="color: var(--gold); font-weight: 700;">Admin</a>
+        </div>
+    </nav>
+</header>
+
+<div class="detail-page-container">
+    
+    <div class="tombol-kembali-hp" style="margin-top: 15px; margin-bottom: 15px;">
+        <a href="index.html" style="display: inline-block; color: #2b5c92; text-decoration: none; font-size: 14px; font-weight: 700; background: #ffffff; padding: 8px 14px; border-radius: 8px; border: 1px solid #dcdfe6;">
+            &larr; Kembali ke Beranda
+        </a>
+    </div>
+
+    <div class="section-head" style="margin-bottom: 25px;">
+        <div id="kategoriLabel" class="eyebrow" style="color: var(--gold); font-weight: 700; margin-bottom: 6px;">KATEGORI: -</div>
+        <h2 id="judulUtama" style="font-family: var(--font-display); font-size: 32px; color: var(--navy); margin-bottom: 8px;">Ringkasan Data</h2>
+        <p id="deskripsiUtama" style="color: #525c73; font-size: 15px;">Rekapitulasi pencatatan data warga per dusun di Desa Gondang Winangun.</p>
+    </div>
+
+    <!-- KOTAK RINGKASAN -->
+    <div class="summary-grid" id="summaryGrid">
+        <div class="summary-card"><div class="val" id="stat1">0</div><div class="lbl" id="lbl1">Total Data</div></div>
+        <div class="summary-card"><div class="val" id="stat2">0</div><div class="lbl" id="lbl2">Kategori A</div></div>
+        <div class="summary-card"><div class="val" id="stat3">0</div><div class="lbl" id="lbl3">Kategori B</div></div>
+        <div class="summary-card"><div class="val">9 Dusun</div><div class="lbl">Wilayah Pelaporan</div></div>
+    </div>
+
+    <!-- TABEL REKAPITULASI -->
+    <div class="table-box-custom">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;">
+            <h3 id="tabelJudul" style="font-family: var(--font-display); font-size: 19px; color: var(--navy); margin: 0;">Rekap per Dusun</h3>
+            <button class="print-btn" onclick="window.print()">🖨️ Cetak Laporan</button>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr id="tableHeaderRow">
+                    <th style="width: 60px;">No</th>
+                    <th>Nama Dusun</th>
+                    <th>Jumlah Total</th>
+                    <th>Sub Kategori 1</th>
+                    <th>Sub Kategori 2</th>
+                </tr>
+            </thead>
+            <tbody id="tabelRekapBody">
+                <tr><td colspan="5" style="text-align:center; color:#525c73; padding: 25px;">Memuat data secara otomatis...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- FOOTER -->
+<footer style="margin-top: 40px; background-color: var(--navy); color: #ffffff; padding: 40px 0 20px 0; border-top: 4px solid var(--gold);">
+    <div class="wrap" style="max-width: 1180px; margin: 0 auto; padding: 0 20px;">
+        <div class="footer-bottom" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.7);">
+            <span>&copy; 2026 Pemerintah Desa Gondang Winangun</span>
+            <span>Rekapitulasi Kategori Kependudukan Terpadu</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const jenisKategori = (urlParams.get('kat') || 'penduduk').toLowerCase();
+
+    const dataKonfigurasi = {
+        'penduduk': {
+            label: 'KATEGORI: PENDUDUK',
+            judul: 'Ringkasan Data Penduduk & Kepala Keluarga',
+            deskripsi: 'Rekapitulasi jumlah Kepala Keluarga dan warga per dusun di Desa Gondang Winangun.',
+            lbl1: 'Total Kepala Keluarga', lbl2: 'Total Jiwa Terdata', lbl3: 'Rata-rata per Dusun',
+            th3: 'Jumlah Kepala Keluarga', th4: 'Estimasi Jiwa', th5: 'Status Pendataan'
+        },
+        'kelahiran': {
+            label: 'KATEGORI: KELAHIRAN',
+            judul: 'Ringkasan Data Kelahiran Warga',
+            deskripsi: 'Rekapitulasi pencatatan bayi lahir per dusun di Desa Gondang Winangun.',
+            lbl1: 'Total Kelahiran', lbl2: 'Bayi Laki-laki', lbl3: 'Bayi Perempuan',
+            th3: 'Jumlah Bayi Lahir', th4: 'L / P', th5: 'Status Akta'
+        },
+        'kematian': {
+            label: 'KATEGORI: KEMATIAN',
+            judul: 'Ringkasan Data Kematian Warga',
+            deskripsi: 'Rekapitulasi pencatatan warga wafat per dusun di Desa Gondang Winangun.',
+            lbl1: 'Total Kematian', lbl2: 'Rata-rata Usia', lbl3: 'Status Akta',
+            th3: 'Jumlah Wafat', th4: 'Usia Rata-rata', th5: 'Status'
+        },
+        'kemiskinan': {
+            label: 'KATEGORI: KEMISKINAN',
+            judul: 'Ringkasan Data Kemiskinan (Desil)',
+            deskripsi: 'Klasifikasi tingkat kesejahteraan warga berdasarkan desil per dusun.',
+            lbl1: 'Total KK Miskin (Desil 1 & 2)', lbl2: 'Desil 3 & 4', lbl3: 'Sasaran Bansos',
+            th3: 'Total KK Sasaran', th4: 'Rincian Desil', th5: 'Prioritas'
+        },
+        'pendidikan': {
+            label: 'KATEGORI: PENDIDIKAN',
+            judul: 'Ringkasan Data Pendidikan Warga',
+            deskripsi: 'Status pencatatan tingkat pendidikan warga di setiap dusun.',
+            lbl1: 'Total Terdata', lbl2: 'Tamatan SD-SMP', lbl3: 'SMA & Sarjana',
+            th3: 'Total Terdata', th4: 'Dominasi Jenjang', th5: 'Status'
+        },
+        'rumah': {
+            label: 'KATEGORI: KEPEMILIKAN RUMAH',
+            judul: 'Ringkasan Data Kepemilikan Rumah',
+            deskripsi: 'Status kondisi tempat tinggal dan kepemilikan rumah warga per dusun.',
+            lbl1: 'Total Rumah Terdata', lbl2: 'Layak Huni (RLH)', lbl3: 'RTLH Bedah Rumah',
+            th3: 'Total Rumah', th4: 'Atap / Dinding / Lantai', th5: 'Kelayakan'
+        },
+        'bantuan': {
+            label: 'KATEGORI: BANTUAN SOSIAL',
+            judul: 'Ringkasan Penerima Bantuan Sosial',
+            deskripsi: 'Rekapitulasi warga penerima program bantuan per dusun.',
+            lbl1: 'Total KPM Penerima', lbl2: 'PKH / BLT', lbl3: 'BPNT Sembako',
+            th3: 'Total KPM', th4: 'Jenis Bantuan', th5: 'Status Penyaluran'
+        }
+    };
+
+    const config = dataKonfigurasi[jenisKategori] || dataKonfigurasi['penduduk'];
+    document.getElementById('kategoriLabel').innerText = config.label;
+    document.getElementById('judulUtama').innerText = config.judul;
+    document.getElementById('deskripsiUtama').innerText = config.deskripsi;
+    document.getElementById('lbl1').innerText = config.lbl1;
+    document.getElementById('lbl2').innerText = config.lbl2;
+    document.getElementById('lbl3').innerText = config.lbl3;
+
+    document.getElementById('tableHeaderRow').innerHTML = `
+        <th style="width: 60px;">No</th>
+        <th>Nama Dusun</th>
+        <th>${config.th3}</th>
+        <th>${config.th4}</th>
+        <th>${config.th5}</th>
+    `;
+
+    async function muatDataKategori() {
+        const dataWarga = await DataService.getPenduduk();
+        const tbody = document.getElementById('tabelRekapBody');
+        tbody.innerHTML = '';
+
+        let total1 = 0;
+        let total2 = 0;
+        let total3 = 0;
+
+        DAFTAR_DUSUN.forEach((dusun, idx) => {
+            const noStr = String(idx + 1).padStart(2, '0');
+            const wargaDusun = dataWarga.filter(w => String(w.dusun || '').trim().toUpperCase() === dusun);
+            const jumlahKK = wargaDusun.length;
+            const jumlahJiwa = wargaDusun.reduce((acc, curr) => acc + (parseInt(curr.jumlah_jiwa) || 1), 0);
+
+            total1 += jumlahKK;
+            total2 += jumlahJiwa;
+
+            const tr = document.createElement('tr');
+
+            if (jenisKategori === 'kemiskinan') {
+                const nd = w => DataService.nomorDesil(w.status_kemiskinan);
+                let d12 = wargaDusun.filter(w => [1, 2].includes(nd(w))).length;
+                let d34 = wargaDusun.filter(w => [3, 4].includes(nd(w))).length;
+                let d510 = wargaDusun.filter(w => nd(w) >= 5).length;
+                tr.innerHTML = `
+                    <td>${noStr}</td>
+                    <td><a href="penduduk.html?dusun=${encodeURIComponent(dusun)}" class="btn-link-dusun">Dusun ${dusun}</a></td>
+                    <td><strong>${d12 + d34} KK</strong></td>
+                    <td>Desil 1-2: ${d12} KK | Desil 3-4: ${d34} KK | Desil 5-10: ${d510} KK</td>
+                    <td><span class="badge ${d12 > 0 ? 'badge-danger' : 'badge-success'}">${d12 > 0 ? 'Prioritas' : 'Normal'}</span></td>
+                `;
+            } else if (jenisKategori === 'rumah') {
+                let rtlh = wargaDusun.filter(w => (w.dinding && w.dinding.includes('BAMBU')) || (w.lantai && w.lantai.includes('TANAH'))).length;
+                let rlh = jumlahKK - rtlh;
+                tr.innerHTML = `
+                    <td>${noStr}</td>
+                    <td><a href="penduduk.html?dusun=${encodeURIComponent(dusun)}" class="btn-link-dusun">Dusun ${dusun}</a></td>
+                    <td><strong>${jumlahKK} Rumah</strong></td>
+                    <td>RLH: ${rlh} Unit | RTLH: ${rtlh} Unit</td>
+                    <td><span class="badge ${rtlh > 0 ? 'badge-warning' : 'badge-success'}">${rtlh > 0 ? 'Ada RTLH' : 'Layak'}</span></td>
+                `;
+            } else if (jenisKategori === 'bantuan') {
+                let bansos = wargaDusun.filter(w => (w.bantuan_sosial && !w.bantuan_sosial.toLowerCase().includes('tidak menerima'))).length;
+                tr.innerHTML = `
+                    <td>${noStr}</td>
+                    <td><a href="penduduk.html?dusun=${encodeURIComponent(dusun)}" class="btn-link-dusun">Dusun ${dusun}</a></td>
+                    <td><strong>${bansos} KPM</strong></td>
+                    <td>PKH, BLT, BPNT Sembako</td>
+                    <td><span class="badge badge-success">● Tersalurkan</span></td>
+                `;
+            } else {
+                tr.innerHTML = `
+                    <td>${noStr}</td>
+                    <td><a href="penduduk.html?dusun=${encodeURIComponent(dusun)}" class="btn-link-dusun">Dusun ${dusun}</a></td>
+                    <td><strong>${jumlahKK} KK</strong></td>
+                    <td>${jumlahJiwa} Jiwa Terdata</td>
+                    <td><span class="badge badge-success">● Aktif Terdata</span></td>
+                `;
+            }
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('stat1').innerText = total1;
+        document.getElementById('stat2').innerText = total2;
+        document.getElementById('stat3').innerText = `${Math.round(total1 / 9)} KK`;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        muatDataKategori();
+    });
+</script>
+
+</body>
+</html>

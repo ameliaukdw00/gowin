@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Kelahiran Warga — Desa Gondang Winangun</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Pustaka JavaScript Supabase & DataService -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data-service.js"></script>
+    <style>
+        .detail-container { max-width: 1180px; margin: 30px auto 60px auto; padding: 0 20px; }
+        .table-box { background: #ffffff; border: 1.5px solid var(--line); border-radius: 18px; padding: 25px; box-shadow: 0 10px 30px -15px rgba(18, 35, 63, 0.08); overflow-x: auto; margin-bottom: 30px; }
+        table.data-table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 10px; }
+        table.data-table th { background-color: var(--navy); color: #ffffff; padding: 12px 14px; font-size: 13.5px; font-family: var(--font-display); }
+        table.data-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; color: var(--ink); vertical-align: middle; }
+        table.data-table tr:hover { background-color: #f8f9fc; }
+        .aksi-wrap { display: flex; gap: 6px; }
+        .btn-aksi { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+        .btn-aksi.edit { color: #2b5c92; }
+        .btn-aksi.edit:hover { background: #eaf1fb; border-color: #2b5c92; }
+        .btn-aksi.hapus { color: #c0392b; }
+        .btn-aksi.hapus:hover { background: #fdecea; border-color: #c0392b; }
+        @media print { .kolom-aksi { display: none !important; } }
+    </style>
+</head>
+<body style="background-color: #f4f6f9;">
+
+<!-- KOP SURAT PRINT RESMI -->
+<div class="print-letterhead">
+    <h3>PEMERINTAH KABUPATEN TEMANGGUNG</h3>
+    <h3>KECAMATAN NGADIREJO</h3>
+    <h2>PEMERINTAH DESA GONDANG WINANGUN</h2>
+    <p>Alamat: Jl. Ngadirejo - Nglarug km 1, Desa Gondang Winangun, Kode Pos 56255</p>
+    <p><strong>BUKU PENCATATAN KELAHIRAN WARGA DESA</strong></p>
+    <hr style="border: 1px solid #000; margin-top: 8px;">
+</div>
+
+<header>
+    <nav>
+        <a href="index.html" class="logo">
+            <img src="logo-ngadirejo.jpg" alt="Logo Desa" class="logo-gambar">
+            <span>GOWIN<small>Pencatatan Kelahiran Desa</small></span>
+        </a>
+        <div class="nav-links">
+            <a href="index.html" style="color: var(--blue); font-weight: 600;">&larr; Kembali ke Beranda</a>
+            <a href="penduduk.html">Data Penduduk</a>
+            <a href="admin.html" style="color: var(--gold); font-weight: 700;">Admin</a>
+        </div>
+    </nav>
+</header>
+
+<div class="detail-container">
+    
+    <div class="tombol-kembali-hp" style="margin-top: 15px; margin-bottom: 15px;">
+        <a href="index.html" style="display: inline-block; color: #2b5c92; text-decoration: none; font-size: 14px; font-weight: 700; background: #ffffff; padding: 8px 14px; border-radius: 8px; border: 1px solid #dcdfe6;">
+            &larr; Kembali ke Beranda
+        </a>
+    </div>
+
+    <div class="section-head" style="margin-bottom: 25px;">
+        <div class="eyebrow" style="color: var(--blue);">KATEGORI: KELAHIRAN WARGA</div>
+        <h2 style="font-family: var(--font-display); font-size: 32px; color: var(--navy); margin-bottom: 8px;">Pencatatan Data Kelahiran Warga</h2>
+        <p style="color: #525c73; font-size: 15px;">Rekapitulasi pencatatan kelahiran bayi, pemantauan status akta lahir, dan sebaran wilayah di 9 dusun Desa Gondang Winangun.</p>
+    </div>
+
+    <!-- Kotak Ringkasan Atas -->
+    <div class="summary-grid-v2">
+        <div class="stat-card-v2">
+            <div class="stat-icon blue">👶</div>
+            <div class="stat-info">
+                <div class="stat-num" id="totalLahir">0</div>
+                <div class="stat-title">Total Kelahiran</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon green">👦</div>
+            <div class="stat-info">
+                <div class="stat-num" id="totalLaki">0</div>
+                <div class="stat-title">Bayi Laki-laki</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon red">👧</div>
+            <div class="stat-info">
+                <div class="stat-num" id="totalPerempuan">0</div>
+                <div class="stat-title">Bayi Perempuan</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon gold">📜</div>
+            <div class="stat-info">
+                <div class="stat-num" id="totalAkta">0</div>
+                <div class="stat-title">Akta Terbit (100%)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter & Tombol Aksi -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <input type="text" id="cariBayi" class="input-search" placeholder="Cari nama bayi atau orang tua..." onkeyup="filterTabelKelahiran()">
+            <select id="filterDusunBayi" class="select-filter" onchange="filterTabelKelahiran()">
+                <option value="SEMUA">Semua Dusun (9 Dusun)</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <button class="btn-success" onclick="bukaModalKelahiran()">+ Tambah Data Kelahiran</button>
+            <button class="btn-secondary" onclick="window.print()">🖨️ Cetak Buku Kelahiran</button>
+        </div>
+    </div>
+
+    <!-- Tabel Rincian Kelahiran Bayi -->
+    <div class="table-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 style="font-family: var(--font-display); font-size: 19px; color: var(--navy); margin: 0;">Buku Daftar Kelahiran Warga</h3>
+            <span id="labelJumlahBayi" style="font-size: 13px; color: #525c73; font-weight: 600;">Menampilkan 0 data</span>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">No</th>
+                    <th>Nama Bayi</th>
+                    <th>Nama Orang Tua (Ayah / Ibu)</th>
+                    <th>Dusun / RT</th>
+                    <th>Tanggal Lahir</th>
+                    <th>L / P</th>
+                    <th>Berat</th>
+                    <th>Status Akta</th>
+                    <th class="kolom-aksi" style="width: 150px;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="tabelDaftarBayi">
+                <tr><td colspan="9" style="text-align:center; color:#525c73; padding: 25px;">Memuat data kelahiran...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Tabel Rekapitulasi per Dusun -->
+    <div class="table-box">
+        <h3 style="font-family: var(--font-display); font-size: 19px; color: var(--navy); margin-bottom: 12px;">Rekapitulasi Angka Kelahiran per Dusun</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 60px;">No</th>
+                    <th>Nama Dusun</th>
+                    <th>Jumlah Bayi Lahir</th>
+                    <th>Laki-laki</th>
+                    <th>Perempuan</th>
+                    <th>Status Pelaporan</th>
+                </tr>
+            </thead>
+            <tbody id="tabelKelahiranDusunBody"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- MODAL TAMBAH DATA KELAHIRAN -->
+<div id="modalKelahiran" class="modal-overlay" onclick="tutupModalKelahiran(event)">
+    <div class="modal-box-v2" onclick="event.stopPropagation()">
+        <button class="close-btn" onclick="tutupModalKelahiranBtn()">&times;</button>
+        <h3 id="judulModalKelahiran" style="font-family: var(--font-display); color: var(--navy); margin-bottom: 5px;">+ Tambah Pencatatan Bayi Lahir</h3>
+        <p style="font-size: 13px; color: #525c73; margin-bottom: 20px;">Masukkan data kelahiran bayi warga Desa Gondang Winangun.</p>
+        
+        <div class="form-group">
+            <label>Nama Lengkap Bayi *</label>
+            <input type="text" id="kNamaBayi" class="form-control" placeholder="Contoh: Muhammad Arka Pratama">
+        </div>
+
+        <div class="form-row">
+            <div>
+                <label>Nama Ayah *</label>
+                <input type="text" id="kNamaAyah" class="form-control" onchange="if(idEditKelahiran===null && !document.getElementById('kKK').value) isiPilihanKK()" placeholder="Contoh: Rohmadi">
+            </div>
+            <div>
+                <label>Nama Ibu *</label>
+                <input type="text" id="kNamaIbu" class="form-control" placeholder="Contoh: Siti Aminah">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div>
+                <label>Dusun *</label>
+                <select id="kDusun" class="form-control" onchange="if(idEditKelahiran===null) isiPilihanKK()"></select>
+            </div>
+            <div>
+                <label>RT *</label>
+                <input type="text" id="kRT" class="form-control" placeholder="Contoh: RT 01">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div>
+                <label>Tanggal Lahir *</label>
+                <input type="date" id="kTanggal" class="form-control">
+            </div>
+            <div>
+                <label>Jenis Kelamin *</label>
+                <select id="kKelamin" class="form-control">
+                    <option value="L">Laki-laki</option>
+                    <option value="P">Perempuan</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div>
+                <label>Berat Badan Lahir</label>
+                <input type="text" id="kBerat" class="form-control" placeholder="Contoh: 3.2 kg">
+            </div>
+            <div>
+                <label>Status Akta Kelahiran</label>
+                <select id="kStatusAkta" class="form-control">
+                    <option value="Sudah Terbit">Sudah Terbit</option>
+                    <option value="Dalam Proses">Dalam Proses Pengajuan</option>
+                    <option value="Belum Diajukan">Belum Diajukan</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group" id="grupKK" style="margin-top: 12px;">
+            <label>Masuk Kartu Keluarga (KK) *</label>
+            <select id="kKK" class="form-control"></select>
+            <small style="color:#525c73; font-size:12px;">Pilih KK orang tua agar jumlah penduduk otomatis bertambah 1 jiwa.</small>
+        </div>
+
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+            <button id="btnSimpanKelahiran" class="btn-success" style="flex-grow: 1; justify-content: center;" onclick="simpanKelahiran()">Simpan Data Kelahiran</button>
+            <button class="btn-secondary" onclick="tutupModalKelahiranBtn()">Batal</button>
+        </div>
+    </div>
+</div>
+
+<!-- FOOTER -->
+<footer style="margin-top: 40px; background-color: var(--navy); color: #ffffff; padding: 40px 0 20px 0; border-top: 4px solid var(--gold);">
+    <div class="wrap" style="max-width: 1180px; margin: 0 auto; padding: 0 20px;">
+        <div class="footer-bottom" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.7);">
+            <span>&copy; 2026 Pemerintah Desa Gondang Winangun</span>
+            <span>Buku Register Kelahiran Resmi Desa</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+    let semuaDataKelahiran = [];
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        isiOpsiDusun();
+        document.getElementById('kTanggal').valueAsDate = new Date();
+        await muatDataKelahiran();
+    });
+
+    function isiOpsiDusun() {
+        const filterSelect = document.getElementById('filterDusunBayi');
+        const formSelect = document.getElementById('kDusun');
+
+        DAFTAR_DUSUN.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d;
+            opt.innerText = `Dusun ${d}`;
+            filterSelect.appendChild(opt);
+
+            const optForm = document.createElement('option');
+            optForm.value = d;
+            optForm.innerText = `Dusun ${d}`;
+            formSelect.appendChild(optForm);
+        });
+    }
+
+    async function muatDataKelahiran() {
+        semuaDataKelahiran = await DataService.getKelahiran();
+        renderSemuaKelahiran();
+    }
+
+    function renderSemuaKelahiran() {
+        renderTabelBayi(semuaDataKelahiran);
+        renderRekapPerDusun();
+        
+        let total = semuaDataKelahiran.length;
+        let l = semuaDataKelahiran.filter(x => (x.jenis_kelamin || '').toUpperCase() === 'L').length;
+        let p = semuaDataKelahiran.filter(x => (x.jenis_kelamin || '').toUpperCase() === 'P').length;
+        let akta = semuaDataKelahiran.filter(x => (x.status_akta || '').includes('Terbit')).length;
+
+        document.getElementById('totalLahir').innerText = total;
+        document.getElementById('totalLaki').innerText = l;
+        document.getElementById('totalPerempuan').innerText = p;
+        document.getElementById('totalAkta').innerText = `${akta} Akta`;
+    }
+
+    function renderTabelBayi(list) {
+        const tbody = document.getElementById('tabelDaftarBayi');
+        tbody.innerHTML = '';
+
+        document.getElementById('labelJumlahBayi').innerText = `Menampilkan ${list.length} data`;
+
+        if (list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#525c73; padding: 25px;">Belum ada catatan kelahiran yang sesuai kriteria.</td></tr>`;
+            return;
+        }
+
+        list.forEach((item, idx) => {
+            const buka = Mask.boleh(item.dusun);
+            const tr = document.createElement('tr');
+            let badgeAkta = item.status_akta && item.status_akta.includes('Terbit') 
+                ? '<span class="badge badge-success">Terbit</span>'
+                : '<span class="badge badge-warning">Proses</span>';
+            
+            let badgeJK = (item.jenis_kelamin || '').toUpperCase() === 'L'
+                ? '<span class="badge badge-info">Laki-laki</span>'
+                : '<span class="badge badge-danger">Perempuan</span>';
+
+            tr.innerHTML = `
+                <td>${(idx + 1).toString().padStart(2, '0')}</td>
+                <td><strong>${Mask.nama(item.nama_bayi, buka)}</strong></td>
+                <td>${Mask.nama(item.nama_ayah, buka)}${item.nama_ibu ? ' &amp; ' + Mask.nama(item.nama_ibu, buka) : ''}</td>
+                <td>Dusun ${item.dusun || '-'} (${item.rt || 'RT 01'})</td>
+                <td>${DataService.formatTanggal(item.tanggal_lahir)}</td>
+                <td>${badgeJK}</td>
+                <td>${item.berat_badan || '-'}</td>
+                <td>${badgeAkta}</td>
+                <td class="kolom-aksi">${buka ? `
+                    <div class="aksi-wrap">
+                        <button class="btn-aksi edit" onclick="bukaModalEdit('${item.id}')">✏️ Edit</button>
+                        <button class="btn-aksi hapus" onclick="hapusKelahiran('${item.id}')">🗑️ Hapus</button>
+                    </div>` : '<span style="color:#9aa3b5;">-</span>'}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function renderRekapPerDusun() {
+        const tbody = document.getElementById('tabelKelahiranDusunBody');
+        tbody.innerHTML = '';
+
+        DAFTAR_DUSUN.forEach((dusun, idx) => {
+            const wargaDusun = semuaDataKelahiran.filter(item => String(item.dusun || '').trim().toUpperCase() === dusun);
+            const jmlL = wargaDusun.filter(item => String(item.jenis_kelamin || '').trim().toUpperCase() === 'L').length;
+            const jmlP = wargaDusun.filter(item => String(item.jenis_kelamin || '').trim().toUpperCase() === 'P').length;
+            const total = wargaDusun.length;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${(idx + 1).toString().padStart(2, '0')}</td>
+                <td><strong>Dusun ${dusun}</strong></td>
+                <td><strong>${total} Bayi</strong></td>
+                <td>${jmlL}</td>
+                <td>${jmlP}</td>
+                <td><span style="color: #28a745; font-weight: 600;">● Aktif Terlapor</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function filterTabelKelahiran() {
+        const keyword = document.getElementById('cariBayi').value.toLowerCase().trim();
+        const dusun = document.getElementById('filterDusunBayi').value;
+
+        const filtered = semuaDataKelahiran.filter(item => {
+            const matchDusun = (dusun === 'SEMUA') || (String(item.dusun || '').toUpperCase() === dusun);
+            const matchKeyword = (item.nama_bayi && item.nama_bayi.toLowerCase().includes(keyword)) ||
+                                 (item.nama_ayah && item.nama_ayah.toLowerCase().includes(keyword)) ||
+                                 (item.nama_ibu && item.nama_ibu.toLowerCase().includes(keyword));
+            return matchDusun && matchKeyword;
+        });
+
+        renderTabelBayi(filtered);
+    }
+
+    // Modal Form
+    let idEditKelahiran = null;
+
+    function resetFormKelahiran() {
+        ['kNamaBayi','kNamaAyah','kNamaIbu','kRT','kBerat'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('kDusun').selectedIndex = 0;
+        document.getElementById('kKelamin').value = 'L';
+        document.getElementById('kStatusAkta').value = 'Sudah Terbit';
+        document.getElementById('kTanggal').valueAsDate = new Date();
+    }
+
+    let daftarKK = [];
+
+    async function isiPilihanKK() {
+        const sel = document.getElementById('kKK');
+        const dusun = document.getElementById('kDusun').value;
+        sel.innerHTML = '<option value="">Memuat data KK...</option>';
+        try { daftarKK = await DataService.getKKDusun(dusun); } catch (e) { daftarKK = []; }
+        sel.innerHTML = '<option value="">— Tidak ditambahkan ke data penduduk —</option>';
+        daftarKK.forEach(k => {
+            const o = document.createElement('option');
+            o.value = k.id;
+            o.textContent = `${k.nama} — ${k.rt || 'RT -'} — ${k.jumlah_jiwa || 0} jiwa`;
+            sel.appendChild(o);
+        });
+        // otomatis pilih KK yang kepala keluarganya sama dengan nama ayah / ibu
+        const ayah = document.getElementById('kNamaAyah').value.trim().toLowerCase();
+        const ibu = document.getElementById('kNamaIbu').value.trim().toLowerCase();
+        const cocok = daftarKK.find(k => {
+            const n = String(k.nama || '').trim().toLowerCase();
+            return n && (n === ayah || n === ibu);
+        });
+        if (cocok) {
+            sel.value = cocok.id;
+            const rt = document.getElementById('kRT');
+            if (!rt.value && cocok.rt) rt.value = cocok.rt;
+        }
+    }
+
+    function bukaModalKelahiran() {
+        idEditKelahiran = null;
+        resetFormKelahiran();
+        document.getElementById('judulModalKelahiran').innerText = '+ Tambah Pencatatan Bayi Lahir';
+        document.getElementById('btnSimpanKelahiran').innerText = 'Simpan Data Kelahiran';
+        document.getElementById('grupKK').style.display = 'block';
+        isiPilihanKK();
+        document.getElementById('modalKelahiran').style.display = 'flex';
+    }
+
+    function bukaModalEdit(id) {
+        const item = semuaDataKelahiran.find(x => String(x.id) === String(id));
+        if (!item) { alert('Data tidak ditemukan.'); return; }
+        idEditKelahiran = item.id;
+
+        document.getElementById('kNamaBayi').value = item.nama_bayi || '';
+        document.getElementById('kNamaAyah').value = item.nama_ayah || '';
+        document.getElementById('kNamaIbu').value = item.nama_ibu || '';
+        document.getElementById('kDusun').value = String(item.dusun || '').trim().toUpperCase();
+        document.getElementById('kRT').value = item.rt || '';
+        document.getElementById('kTanggal').value = item.tanggal_lahir ? String(item.tanggal_lahir).substring(0, 10) : '';
+        document.getElementById('kKelamin').value = (item.jenis_kelamin || 'L').toUpperCase();
+        document.getElementById('kBerat').value = item.berat_badan && item.berat_badan !== '-' ? item.berat_badan : '';
+        document.getElementById('kStatusAkta').value = item.status_akta || 'Sudah Terbit';
+
+        document.getElementById('judulModalKelahiran').innerText = '✏️ Edit Data Kelahiran';
+        document.getElementById('btnSimpanKelahiran').innerText = 'Simpan Perubahan';
+        document.getElementById('grupKK').style.display = 'none';
+        document.getElementById('modalKelahiran').style.display = 'flex';
+    }
+
+    // Ambil klien Supabase dari DataService (cadangan jika fungsi update/hapus belum ada di data-service.js)
+    function ambilKlienSupabase() {
+        return DataService.supabase || DataService.client || DataService.db ||
+               window.supabaseClient || window.supabase_client || window.db ||
+               (typeof supabaseClient !== 'undefined' ? supabaseClient : null);
+    }
+
+    async function updateKelahiranDB(id, data) {
+        if (typeof DataService.updateKelahiran === 'function') {
+            return await DataService.updateKelahiran(id, data, data.dusun);
+        }
+        const sb = ambilKlienSupabase();
+        if (!sb || typeof sb.from !== 'function') {
+            throw new Error('Fungsi DataService.updateKelahiran belum tersedia di data-service.js.');
+        }
+        const { error } = await sb.from('kelahiran').update(data).eq('id', id);
+        if (error) throw new Error(error.message);
+    }
+
+    async function hapusKelahiranDB(id, dusun) {
+        if (typeof DataService.hapusKelahiran === 'function') {
+            return await DataService.hapusKelahiran(id, dusun);
+        }
+        const sb = ambilKlienSupabase();
+        if (!sb || typeof sb.from !== 'function') {
+            throw new Error('Fungsi DataService.hapusKelahiran belum tersedia di data-service.js.');
+        }
+        const { error } = await sb.from('kelahiran').delete().eq('id', id);
+        if (error) throw new Error(error.message);
+    }
+
+    async function hapusKelahiran(id) {
+        const item = semuaDataKelahiran.find(x => String(x.id) === String(id));
+        const nama = item ? item.nama_bayi : 'data ini';
+        if (!confirm(`Yakin ingin menghapus data kelahiran "${nama}"?\nTindakan ini tidak dapat dibatalkan.`)) return;
+        try {
+            await hapusKelahiranDB(id, item ? item.dusun : '');
+        } catch (err) {
+            alert('Gagal menghapus: ' + err.message);
+            return;
+        }
+        alert(`Data kelahiran ${nama} berhasil dihapus.`);
+        await muatDataKelahiran();
+    }
+    function tutupModalKelahiranBtn() {
+        document.getElementById('modalKelahiran').style.display = 'none';
+    }
+    function tutupModalKelahiran(e) {
+        if (e.target.id === 'modalKelahiran') tutupModalKelahiranBtn();
+    }
+
+    async function simpanKelahiran() {
+        const namaBayi = document.getElementById('kNamaBayi').value.trim();
+        const namaAyah = document.getElementById('kNamaAyah').value.trim();
+        const namaIbu = document.getElementById('kNamaIbu').value.trim();
+        const dusun = document.getElementById('kDusun').value;
+        const rt = document.getElementById('kRT').value.trim() || 'RT 01';
+        const tanggal = document.getElementById('kTanggal').value;
+        const kelamin = document.getElementById('kKelamin').value;
+        const berat = document.getElementById('kBerat').value.trim() || '-';
+        const statusAkta = document.getElementById('kStatusAkta').value;
+
+        if (!namaBayi || !namaAyah) {
+            alert("Nama bayi dan nama ayah wajib diisi!");
+            return;
+        }
+
+        const dataBaru = {
+            nama_bayi: namaBayi,
+            nama_ayah: namaAyah,
+            nama_ibu: namaIbu,
+            dusun: dusun,
+            rt: rt,
+            tanggal_lahir: tanggal || null,
+            jenis_kelamin: kelamin,
+            berat_badan: berat,
+            status_akta: statusAkta
+        };
+
+        const modeEdit = idEditKelahiran !== null;
+        let pesan = '';
+        try {
+            if (modeEdit) {
+                await updateKelahiranDB(idEditKelahiran, dataBaru);
+                pesan = `Berhasil! Data kelahiran ${namaBayi} telah diperbarui.`;
+            } else {
+                const idKK = document.getElementById('kKK').value;
+                await DataService.simpanKelahiran(dataBaru);
+                pesan = `Berhasil! Data kelahiran ${namaBayi} telah tersimpan.`;
+                if (idKK) {
+                    try {
+                        const kk = daftarKK.find(k => String(k.id) === String(idKK));
+                        const baru = await DataService.ubahJumlahJiwa(idKK, 1, dusun);
+                        pesan += `\nJumlah jiwa KK ${kk ? kk.nama : ''} bertambah menjadi ${baru}.`;
+                    } catch (e) {
+                        pesan += "\nPERHATIAN: data penduduk gagal diperbarui — " + e.message;
+                    }
+                } else {
+                    pesan += "\n(Jumlah penduduk tidak diubah karena KK tidak dipilih.)";
+                }
+            }
+        } catch (err) {
+            alert(err.message);
+            return;
+        }
+        alert(pesan);
+        idEditKelahiran = null;
+        tutupModalKelahiranBtn();
+        muatDataKelahiran();
+    }
+</script>
+
+</body>
+</html>

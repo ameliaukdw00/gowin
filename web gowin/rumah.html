@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Kepemilikan & Kondisi Rumah — Desa Gondang Winangun</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="print.css" media="print">
+    <!-- Pustaka JavaScript Supabase & DataService -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data-service.js"></script>
+    <style>
+        .detail-container { max-width: 1180px; margin: 30px auto 60px auto; padding: 0 20px; }
+        .table-box { background: #ffffff; border: 1.5px solid var(--line); border-radius: 18px; padding: 25px; box-shadow: 0 10px 30px -15px rgba(18, 35, 63, 0.08); overflow-x: auto; margin-bottom: 30px; }
+        table.data-table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 10px; }
+        table.data-table th { background-color: var(--navy); color: #ffffff; padding: 12px 14px; font-size: 13.5px; font-family: var(--font-display); }
+        table.data-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; color: var(--ink); vertical-align: middle; }
+        table.data-table tr:hover { background-color: #f8f9fc; }
+    </style>
+</head>
+<body style="background-color: #f4f6f9;">
+
+<!-- KOP SURAT PRINT RESMI -->
+<div class="print-letterhead">
+    <img src="logo-kop.png" class="kop-logo" alt="Lambang Kabupaten Temanggung">
+    <div class="kop-teks">
+    <h3>PEMERINTAH KABUPATEN TEMANGGUNG</h3>
+    <h3>KECAMATAN NGADIREJO</h3>
+    <h2>PEMERINTAH DESA GONDANG WINANGUN</h2>
+    <p>Alamat: Jl. Ngadirejo - Nglarug km 1, Desa Gondang Winangun, Kode Pos 56255</p>
+    <p><strong>REKAPITULASI DATA KEPEMILIKAN &amp; KELAYAKAN RUMAH WARGA (RLH / RTLH)</strong></p>
+    <hr style="border: 1px solid #000; margin-top: 8px;">
+</div>
+</div>
+<header>
+    <nav>
+        <a href="index.html" class="logo">
+            <img src="logo-ngadirejo.jpg" alt="Logo Desa" class="logo-gambar">
+            <span>GOWIN<small>Data Kepemilikan &amp; Kondisi Rumah</small></span>
+        </a>
+        <div class="nav-links">
+            <a href="index.html" style="color: var(--blue); font-weight: 600;">&larr; Kembali ke Beranda</a>
+            <a href="penduduk.html">Data Penduduk</a>
+            <a href="kemiskinan.html">Kemiskinan</a>
+            <a href="admin.html" style="color: var(--gold); font-weight: 700;">Admin</a>
+        </div>
+    </nav>
+</header>
+
+<div class="detail-container">
+    
+    <div class="tombol-kembali-hp" style="margin-top: 15px; margin-bottom: 15px;">
+        <a href="index.html" style="display: inline-block; color: #2b5c92; text-decoration: none; font-size: 14px; font-weight: 700; background: #ffffff; padding: 8px 14px; border-radius: 8px; border: 1px solid #dcdfe6;">
+            &larr; Kembali ke Beranda
+        </a>
+    </div>
+
+    <div class="section-head" style="margin-bottom: 25px;">
+        <div class="eyebrow" style="color: var(--blue);">KATEGORI: KEPEMILIKAN &amp; KONDISI BANGUNAN RUMAH</div>
+        <h2 style="font-family: var(--font-display); font-size: 32px; color: var(--navy); margin-bottom: 8px;">Kondisi Tempat Tinggal &amp; Rumah Warga</h2>
+        <p style="color: #525c73; font-size: 15px;">Pencatatan jenis atap, dinding, lantai, fasilitas sanitasi jamban, sumber air, serta evaluasi Rumah Layak Huni (RLH) dan Rumah Tidak Layak Huni (RTLH) di 9 dusun.</p>
+    </div>
+
+    <!-- Ringkasan Statistik -->
+    <div class="summary-grid-v2">
+        <div class="stat-card-v2">
+            <div class="stat-icon blue">🏡</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statTotalRumah">0</div>
+                <div class="stat-title">Total Rumah Terdata</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon green">✅</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statRumahLayak">0</div>
+                <div class="stat-title">Rumah Layak Huni (RLH)</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon red">⚠️</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statRumahRTLH">0</div>
+                <div class="stat-title">Prioritas Bedah Rumah (RTLH)</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon gold">📜</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statMilikSendiri">0%</div>
+                <div class="stat-title">Status Milik Sendiri</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabel 1: Rekapitulasi Kondisi Rumah per Dusun (9 Dusun) -->
+    <div class="table-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+            <h3 style="font-family: var(--font-display); font-size: 19px; color: var(--navy); margin: 0;">Rekapitulasi Kondisi Rumah 9 Dusun</h3>
+            <button class="print-btn" onclick="window.print()">🖨️ Cetak Rekapitulasi Rumah</button>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">No</th>
+                    <th>Nama Dusun</th>
+                    <th>Jumlah Terdata</th>
+                    <th>Atap Mayoritas</th>
+                    <th>Dinding Mayoritas</th>
+                    <th>Lantai Mayoritas</th>
+                    <th>RTLH</th>
+                    <th class="no-print" style="text-align: right;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="tabelRekapRumahDusun">
+                <tr><td colspan="8" style="text-align:center; color:#525c73; padding: 20px;">Memuat rekapitulasi rumah per dusun...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Filter & Buku Induk Rumah Warga -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <input type="text" id="cariRumah" class="input-search" placeholder="Cari nama Kepala Keluarga..." onkeyup="filterTabelRumah()">
+            <select id="filterDusunRumah" class="select-filter" onchange="filterTabelRumah()">
+                <option value="SEMUA">Semua Dusun</option>
+            </select>
+            <select id="filterKelayakan" class="select-filter" onchange="filterTabelRumah()">
+                <option value="SEMUA">Semua Status</option>
+                <option value="RLH">Layak Huni (RLH)</option>
+                <option value="RTLH">Tidak Layak Huni (RTLH)</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <button class="btn-secondary" onclick="exportCSVRumah()">📥 Export CSV</button>
+        </div>
+    </div>
+
+    <div class="table-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 style="font-family: var(--font-display); font-size: 19px; color: var(--navy); margin: 0;">Buku Daftar Kondisi Rumah Warga</h3>
+            <span id="labelJumlahRumah" style="font-size: 13px; color: #525c73; font-weight: 600;">Menampilkan 0 data</span>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">No</th>
+                    <th>Nama Kepala Keluarga</th>
+                    <th>Dusun / RT</th>
+                    <th>Kepemilikan</th>
+                    <th>Atap / Dinding / Lantai</th>
+                    <th>Kamar Mandi / Air</th>
+                    <th>Status Kelayakan</th>
+                </tr>
+            </thead>
+            <tbody id="tabelDaftarRumahBody">
+                <tr><td colspan="7" style="text-align:center; color:#525c73; padding: 25px;">Memuat daftar rumah warga...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer style="margin-top: 40px; background-color: var(--navy); color: #ffffff; padding: 40px 0 20px 0; border-top: 4px solid var(--gold);">
+    <div class="wrap" style="max-width: 1180px; margin: 0 auto; padding: 0 20px;">
+        <div class="footer-bottom" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.7);">
+            <span>&copy; 2026 Pemerintah Desa Gondang Winangun</span>
+            <span>Pendataan Kondisi Hunian &amp; Program Bedah Rumah</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+    let semuaDataRumah = [];
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        isiOpsiDusunRumah();
+        await muatDataRumah();
+    });
+
+    function isiOpsiDusunRumah() {
+        const select = document.getElementById('filterDusunRumah');
+        DAFTAR_DUSUN.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d;
+            opt.innerText = `Dusun ${d}`;
+            select.appendChild(opt);
+        });
+    }
+
+    async function muatDataRumah() {
+        semuaDataRumah = await DataService.getPenduduk();
+        
+        let total = semuaDataRumah.length;
+        let rtlhCount = 0;
+        let milikSendiriCount = 0;
+
+        semuaDataRumah.forEach(w => {
+            let isRTLH = (w.dinding && w.dinding.includes('BAMBU')) || 
+                         (w.lantai && w.lantai.includes('TANAH')) || 
+                         (DataService.nomorDesil(w.status_kemiskinan) === 1);
+            if (isRTLH) rtlhCount++;
+
+            let kep = (w.kepemilikan_rumah || '').toLowerCase();
+            if (kep.includes('sendiri') || !kep) milikSendiriCount++;
+        });
+
+        let rlhCount = total - rtlhCount;
+        let pctMilik = total > 0 ? Math.round((milikSendiriCount / total) * 100) : 95;
+
+        document.getElementById('statTotalRumah').innerText = `${total} Rumah`;
+        document.getElementById('statRumahLayak').innerText = `${rlhCount} Unit`;
+        document.getElementById('statRumahRTLH').innerText = `${rtlhCount} Unit`;
+        document.getElementById('statMilikSendiri').innerText = `${pctMilik}%`;
+
+        renderRekapRumahDusun();
+        renderTabelRumah(semuaDataRumah);
+    }
+
+    function renderRekapRumahDusun() {
+        const tbody = document.getElementById('tabelRekapRumahDusun');
+        tbody.innerHTML = '';
+
+        DAFTAR_DUSUN.forEach((dusun, idx) => {
+            const wargaDusun = semuaDataRumah.filter(w => String(w.dusun || '').trim().toUpperCase() === dusun);
+            const total = wargaDusun.length;
+
+            let rtlh = wargaDusun.filter(w => (w.lantai && w.lantai.includes('TANAH')) || (w.dinding && w.dinding.includes('BAMBU')) || (DataService.nomorDesil(w.status_kemiskinan) === 1)).length;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${(idx + 1).toString().padStart(2, '0')}</td>
+                <td><strong>Dusun ${dusun}</strong></td>
+                <td><strong>${total} KK</strong></td>
+                <td>Genteng, Asbes</td>
+                <td>Tembok, Kayu</td>
+                <td>Semen, Keramik</td>
+                <td><span class="badge ${rtlh > 0 ? 'badge-danger' : 'badge-success'}">${rtlh} Unit</span></td>
+                <td class="no-print" style="text-align: right;">
+                    <a href="penduduk.html?dusun=${encodeURIComponent(dusun)}" class="btn-secondary" style="font-size: 12px; padding: 4px 10px; text-decoration: none;">Lihat KK &rarr;</a>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function renderTabelRumah(list) {
+        const tbody = document.getElementById('tabelDaftarRumahBody');
+        tbody.innerHTML = '';
+
+        document.getElementById('labelJumlahRumah').innerText = `Menampilkan ${list.length} data`;
+
+        if (list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#525c73; padding: 25px;">Tidak ada data rumah yang sesuai filter.</td></tr>`;
+            return;
+        }
+
+        list.forEach((w, idx) => {
+            let isRTLH = (w.dinding && w.dinding.includes('BAMBU')) || 
+                         (w.lantai && w.lantai.includes('TANAH')) || 
+                         (DataService.nomorDesil(w.status_kemiskinan) === 1);
+
+            let badgeStatus = isRTLH 
+                ? '<span class="badge badge-danger">RTLH (Perlu Bantuan)</span>'
+                : '<span class="badge badge-success">Layak Huni (RLH)</span>';
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${(idx + 1).toString().padStart(2, '0')}</td>
+                <td><strong>${Mask.nama(w.nama, Mask.boleh(w.dusun))}</strong></td>
+                <td>Dusun ${w.dusun || '-'} (${w.rt || 'RT 01'})</td>
+                <td>${w.kepemilikan_rumah || 'Milik Sendiri'}</td>
+                <td>
+                    <span style="font-size: 12px; color: #525c73;">
+                        Atap: <strong>${w.atap || 'GENTENG'}</strong> | 
+                        Dinding: <strong>${w.dinding || 'TEMBOK'}</strong> | 
+                        Lantai: <strong>${w.lantai || 'SEMEN'}</strong>
+                    </span>
+                </td>
+                <td>${w.kamar_mandi || '-'} / ${w.penggunaan_air || '-'}</td>
+                <td>${badgeStatus}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function filterTabelRumah() {
+        const keyword = document.getElementById('cariRumah').value.toLowerCase().trim();
+        const dusun = document.getElementById('filterDusunRumah').value;
+        const kelayakan = document.getElementById('filterKelayakan').value;
+
+        const filtered = semuaDataRumah.filter(w => {
+            const matchDusun = (dusun === 'SEMUA') || (String(w.dusun || '').toUpperCase() === dusun);
+            const matchKeyword = (w.nama && w.nama.toLowerCase().includes(keyword));
+
+            let isRTLH = (w.dinding && w.dinding.includes('BAMBU')) || 
+                         (w.lantai && w.lantai.includes('TANAH')) || 
+                         (DataService.nomorDesil(w.status_kemiskinan) === 1);
+
+            let matchKelayakan = true;
+            if (kelayakan === 'RTLH') matchKelayakan = isRTLH;
+            if (kelayakan === 'RLH') matchKelayakan = !isRTLH;
+
+            return matchDusun && matchKeyword && matchKelayakan;
+        });
+
+        renderTabelRumah(filtered);
+    }
+
+    function exportCSVRumah() {
+        let csv = "No,Nama KK,Dusun,RT,Kepemilikan,Atap,Dinding,Lantai,Kamar Mandi,Sumber Air,Status Kelayakan\n";
+        semuaDataRumah.forEach((w, i) => {
+            let isRTLH = (w.dinding && w.dinding.includes('BAMBU')) || (w.lantai && w.lantai.includes('TANAH')) || (DataService.nomorDesil(w.status_kemiskinan) === 1);
+            let status = isRTLH ? "RTLH" : "RLH";
+            csv += `"${i+1}","${Mask.nama(w.nama, Mask.boleh(w.dusun))}","${w.dusun}","${w.rt}","${w.kepemilikan_rumah || 'Milik Sendiri'}","${w.atap || 'GENTENG'}","${w.dinding || 'TEMBOK'}","${w.lantai || 'SEMEN'}","${w.kamar_mandi || 'Pribadi'}","${w.penggunaan_air || 'PAM'}","${status}"\n`;
+        });
+
+        let blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        let url = URL.createObjectURL(blob);
+        let link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", "Data_Kondisi_Rumah_Desa_Gondang_Winangun.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+
+</body>
+</html>

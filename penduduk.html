@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Kepala Keluarga — Desa Gondang Winangun</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="print.css" media="print">
+    <!-- Pustaka JavaScript Supabase & DataService -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data-service.js"></script>
+    <style>
+        .detail-container { max-width: 1180px; margin: 30px auto 60px auto; padding: 0 20px; }
+        .table-box { background: #ffffff; border: 1.5px solid var(--line); border-radius: 18px; padding: 25px; box-shadow: 0 10px 30px -15px rgba(18, 35, 63, 0.08); overflow-x: auto; }
+        
+        .top-action-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+        .rt-filter-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+        .print-btn { padding: 9px 16px; background: #28a745; color: #ffffff; border: none; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .print-btn:hover { background: #218838; }
+
+        .tambah-btn { padding: 9px 16px; background: var(--blue); color: #ffffff; border: none; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .tambah-btn:hover { filter: brightness(0.9); }
+
+        .login-btn { padding: 9px 16px; background: var(--gold); color: var(--navy); border: none; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .logout-btn { padding: 9px 16px; background: #dc3545; color: #ffffff; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; display: none; align-items: center; gap: 6px; }
+
+        table.data-table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 10px; }
+        table.data-table th { background-color: var(--navy); color: #ffffff; padding: 12px 14px; font-size: 13.5px; font-family: var(--font-display); }
+        table.data-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; color: var(--ink); vertical-align: middle; }
+        table.data-table tr:hover { background-color: #f8f9fc; }
+        
+        .btn-detail-link { background: #eef2f7; color: var(--blue); padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; border: none; cursor: pointer; }
+        .btn-detail-link:hover { background: var(--blue); color: #fff; }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.6); z-index: 10000; justify-content: center; align-items: center; backdrop-filter: blur(3px); }
+        .modal-content { background: #ffffff; padding: 25px 30px; border-radius: 16px; max-width: 600px; width: 95%; text-align: left; position: relative; max-height: 90vh; overflow-y: auto; }
+        .close-btn { position: absolute; top: 15px; right: 20px; background: none; border: none; font-size: 22px; font-weight: bold; cursor: pointer; color: #525c73; }
+        
+        .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; background: var(--paper); padding: 15px; border-radius: 10px; font-size: 12.5px; }        
+        .modal-grid div b { display: block; color: var(--navy); font-size: 11px; text-transform: uppercase; margin-bottom: 2px; }
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 12.5px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+        .form-control { width: 100%; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; font-size: 13px; box-sizing: border-box; outline: none; background: #fff; }
+        .form-control:focus { border-color: var(--blue); }
+
+        .dusun-nav-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 15px; }
+        .dusun-pill { padding: 7px 14px; background: #ffffff; border: 1.5px solid var(--line); border-radius: 50px; font-size: 13px; font-weight: 600; color: var(--navy); cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+        .dusun-pill.active, .dusun-pill:hover { background: var(--navy); color: #ffffff; border-color: var(--navy); }
+        
+        .status-role-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 12px; border-radius: 50px; font-weight: 700; background: #eef2f7; color: var(--navy); margin-left: 10px; }
+        .foto-warga-thumb { width: 38px; height: 48px; border-radius: 6px; object-fit: cover; border: 1.5px solid var(--line); background: #eef2f7; display: flex; align-items: center; justify-content: center; font-size: 17px; overflow: hidden; }
+        .foto-warga-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .foto-warga-besar { width: 120px; height: 150px; margin: 0 auto 12px auto; border-radius: 12px; border: 2px solid var(--gold); background: #eef2f7; display: flex; align-items: center; justify-content: center; font-size: 46px; overflow: hidden; }
+        .foto-warga-besar img { width: 100%; height: 100%; object-fit: cover; }
+        .foto-warga-aksi { display: none; justify-content: center; gap: 8px; margin-bottom: 12px; }
+        .foto-warga-aksi button { padding: 6px 12px; border-radius: 8px; border: 1.5px solid var(--line); background: #fff; color: var(--blue); font-size: 12px; font-weight: 700; cursor: pointer; }
+        .foto-warga-aksi button:hover { background: var(--blue); color: #fff; }
+
+    </style>
+</head>
+<body style="background-color: #f4f6f9;">
+
+<!-- KOP SURAT CETAK RESMI -->
+<div class="print-letterhead">
+    <img src="logo-kop.png" class="kop-logo" alt="Lambang Kabupaten Temanggung">
+    <div class="kop-teks">
+    <h3>PEMERINTAH KABUPATEN TEMANGGUNG</h3>
+    <h3>KECAMATAN NGADIREJO</h3>
+    <h2>PEMERINTAH DESA GONDANG WINANGUN</h2>
+    <p>Alamat: Jl. Ngadirejo - Nglarug km 1, Desa Gondang Winangun, Kode Pos 56255</p>
+    <p><strong>BUKU INDUK DATA KEPALA KELUARGA (KK) DESA</strong></p>
+    <hr style="border: 1px solid #000; margin-top: 8px;">
+</div>
+</div>
+<!-- ================= MODAL 1: LOGIN PETUGAS / ADMIN / KADUS ================= -->
+<div id="modalLoginAuth" class="modal-overlay">
+    <div class="modal-content" style="max-width: 400px; text-align: center;">
+        <button class="close-btn" onclick="tutupLoginModal()">&times;</button>
+        <span style="font-size: 36px;">🔐</span>
+        <h3 style="font-family: var(--font-display); color: var(--navy); margin: 8px 0;">Otorisasi Pengelola Desa</h3>
+        <p style="font-size: 13px; color: #525c73; margin-bottom: 18px;">Hanya Admin Desa atau Kepala Dusun resmi yang dapat menambah, mengubah, atau menghapus data warga.</p>
+        
+        <div style="text-align: left; margin-bottom: 12px;">
+            <label style="font-size: 12px; font-weight: 700; color: var(--navy); display: block; margin-bottom: 4px;">Pilih Peran Anda:</label>
+            <select id="loginRoleSelect" class="form-control" onchange="gantiPilihanPeranLogin()">
+                <option value="kadus">Kepala Dusun (Kadus)</option>
+                <option value="admin">Administrator Desa (Admin)</option>
+            </select>
+        </div>
+
+        <div id="wrapperPilihDusunLogin" style="text-align: left; margin-bottom: 12px;">
+            <label style="font-size: 12px; font-weight: 700; color: var(--navy); display: block; margin-bottom: 4px;">Dusun Yang Dikelola:</label>
+            <select id="loginDusunSelect" class="form-control"></select>
+        </div>
+
+        <div style="text-align: left; margin-bottom: 15px;">
+            <label style="font-size: 12px; font-weight: 700; color: var(--navy); display: block; margin-bottom: 4px;">Kata Sandi Otorisasi:</label>
+            <input type="password" id="loginPasswordInput" class="form-control" placeholder="Masukkan kata sandi...">
+        </div>
+
+        <button class="btn-primary" style="width: 100%; justify-content: center; padding: 12px;" onclick="prosesLoginAuth()">Masuk &amp; Aktifkan Hak Akses</button>
+        <div id="loginInfoSesi" style="display:none; margin-top:10px; font-size:12.5px; color:#7a5a12; background:#fff3cd; border:1px solid #ffe08a; border-radius:8px; padding:8px 10px;"></div>
+        <div id="loginErrorMsg" style="margin-top: 10px; font-size: 13px; color: #dc3545; display: none; font-weight: 600;"></div>
+        
+    </div>
+</div>
+
+<!-- ================= MODAL 2: VERIFIKASI NO. KK / NIK WARGA (PRIVASI PER-KK) ================= -->
+<div id="modalVerifikasiPrivasiKK" class="modal-overlay">
+    <div class="modal-content" style="max-width: 440px; text-align: center;">
+        <button class="close-btn" onclick="tutupVerifikasiModal()">&times;</button>
+        <span style="font-size: 38px;">🛡️</span>
+        <h3 style="font-family: var(--font-display); color: var(--navy); margin: 6px 0;">Perlindungan Privasi Warga</h3>
+        <p style="font-size: 13px; color: #525c73; line-height: 1.5; margin-bottom: 18px;">
+            Sesuai regulasi kerahasiaan kependudukan (UU PDP), rincian kondisi rumah, bantuan sosial, dan anggota keluarga <strong>hanya dapat dilihat oleh pemilik Kartu Keluarga yang bersangkutan</strong> atau aparat desa.
+        </p>
+
+        <div style="background: #fdfbf7; border: 1.5px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 15px; text-align: left;">
+            <div style="font-size: 12px; color: #666;">Kepala Keluarga yang dibuka:</div>
+            <strong id="verifikasiNamaKK" style="font-size: 16px; color: var(--navy);">-</strong>
+            <div id="verifikasiDusunRT" style="font-size: 12px; color: var(--blue); font-weight: 600;">-</div>
+        </div>
+
+        <div style="text-align: left; margin-bottom: 15px;">
+            <label style="font-size: 12.5px; font-weight: 700; color: var(--navy); display: block; margin-bottom: 5px;">
+                Masukkan No. KK atau NIK Kepala Keluarga:
+            </label>
+            <input type="text" id="inputVerifikasiNoKK" class="form-control" placeholder="Contoh: 332301...">
+        </div>
+
+        <button class="btn-primary" style="width: 100%; justify-content: center; padding: 11px;" onclick="prosesVerifikasiNoKK()">Buka Rincian Data Keluarga</button>
+        <div id="verifikasiErrorMsg" style="margin-top: 10px; font-size: 12.5px; color: #dc3545; display: none; font-weight: 600;"></div>
+        
+        <div style="margin-top: 15px; font-size: 11.5px; color: #888; border-top: 1px dashed var(--line); padding-top: 10px;">
+            Aparat desa? <a href="javascript:void(0)" onclick="tutupVerifikasiModal(); bukaLoginModal();" style="color: var(--blue); font-weight: 700;">Login Petugas di sini</a> untuk akses langsung.
+        </div>
+    </div>
+</div>
+
+<!-- ================= MODAL 3: FORM TAMBAH WARGA BARU (HANYA ADMIN/KADUS) ================= -->
+<div id="modalTambahWarga" class="modal-overlay" onclick="tutupTambahModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <button class="close-btn" onclick="tutupTambahModalBtn()">&times;</button>
+        <h3 style="font-family: var(--font-display); color: var(--navy); margin-bottom: 2px;">+ Tambah Kepala Keluarga Baru</h3>
+        <p style="font-size: 12.5px; color: #525c73; margin-bottom: 15px;" id="infoTambahDusun">Dusun: -</p>
+        
+        <div class="form-group">
+            <label>Nama Lengkap Kepala Keluarga *</label>
+            <input type="text" id="tambahNama" class="form-control" placeholder="Contoh: Budi Santoso">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group">
+                <label>Nomor KK / NIK *</label>
+                <input type="text" id="tambahNik" class="form-control" placeholder="332301...">
+            </div>
+            <div class="form-group">
+                <label>RT *</label>
+                <input type="text" id="tambahRt" class="form-control" placeholder="Contoh: RT 01">
+            </div>
+        </div>
+
+        <div class="modal-grid" style="margin-top: 5px; margin-bottom: 15px;">
+            <div>
+                <b>1. Kepemilikan Rumah</b>
+                <select id="tambahKepemilikan" class="form-control">
+                    <option value="Milik Sendiri">Milik Sendiri</option>
+                    <option value="Sewa / Kontrak">Sewa / Kontrak</option>
+                    <option value="Bebas Sewa / Numpang">Bebas Sewa / Numpang</option>
+                    <option value="Rumah Dinas">Rumah Dinas</option>
+                </select>
+            </div>
+            <div>
+                <b>2. Fasilitas Kamar Mandi</b>
+                <select id="tambahKamarMandi" class="form-control">
+                    <option value="Memiliki Jamban Sendiri">Memiliki jamban sendiri</option>
+                    <option value="Menumpang / Bersama Tetangga">Menumpang / bersama tetangga</option>
+                    <option value="Jamban Umum (MCK)">Jamban umum (MCK)</option>
+                    <option value="Tidak Memiliki Jamban">Tidak memiliki jamban</option>
+                </select>
+            </div>
+            <div>
+                <b>3. Penggunaan Air</b>
+                <select id="tambahAir" class="form-control">
+                    <option value="PAM / Sumur">PAM / Sumur</option>
+                    <option value="Sumur Bor / Pompa">Sumur Bor / Pompa</option>
+                    <option value="Sumur Gali">Sumur Gali</option>
+                    <option value="Mata Air">Mata Air</option>
+                    <option value="Sungai / Lainnya">Sungai / Lainnya</option>
+                </select>
+            </div>
+            <div style="background: #fdfdfd; padding: 5px; border-radius: 6px; border: 1px solid #eee;">
+                <b>4. Kondisi Rumah:</b>
+                <div style="display: flex; gap: 4px; margin-top: 4px;">
+                    <select id="tambahAtap" class="form-control" style="font-size: 11px; padding: 4px;">
+                        <option value="GENTENG">GENTENG</option>
+                        <option value="ASBES">ASBES</option>
+                        <option value="SENG">SENG</option>
+                    </select>
+                    <select id="tambahDinding" class="form-control" style="font-size: 11px; padding: 4px;">
+                        <option value="TEMBOK">TEMBOK</option>
+                        <option value="KAYU">KAYU</option>
+                        <option value="BAMBU/GEDEK">BAMBU/GEDEK</option>
+                    </select>
+                    <select id="tambahLantai" class="form-control" style="font-size: 11px; padding: 4px;">
+                        <option value="KERAMIK">KERAMIK</option>
+                        <option value="SEMEN">SEMEN</option>
+                        <option value="TANAH">TANAH</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <b>5. Penduduk (Jiwa)</b>
+                <input type="number" id="tambahJumlahJiwa" class="form-control" value="1">
+            </div>
+            <div>
+                <b>6. Kemiskinan (Desil)</b>
+                <select id="tambahKemiskinan" class="form-control">
+                    <option value="Desil 1">Desil 1 (Sangat Miskin)</option>
+                    <option value="Desil 2" selected>Desil 2 (Miskin)</option>
+                    <option value="Desil 3">Desil 3 (Hampir Miskin)</option>
+                    <option value="Desil 4">Desil 4 (Rentan Miskin)</option>
+                    <option value="Desil 5">Desil 5</option>
+                    <option value="Desil 6">Desil 6</option>
+                    <option value="Desil 7">Desil 7</option>
+                    <option value="Desil 8">Desil 8</option>
+                    <option value="Desil 9">Desil 9</option>
+                    <option value="Desil 10">Desil 10 (Paling Sejahtera)</option>
+                    <option value="Tidak Masuk Desil (Mampu)">Tidak Masuk Desil (Mampu)</option>
+                </select>
+            </div>
+            <div>
+                <b>7. Pendidikan</b>
+                <select id="tambahPendidikan" class="form-control">
+                    <option value="Tidak / Belum Sekolah">Tidak / Belum Sekolah</option>
+                    <option value="Tamatan SD" selected>Tamatan SD / Sederajat</option>
+                    <option value="Tamatan SMP">Tamatan SMP / Sederajat</option>
+                    <option value="Tamatan SMA">Tamatan SMA / Sederajat</option>
+                    <option value="Diploma">Diploma (D1-D4)</option>
+                    <option value="Sarjana">Sarjana (S1-S3)</option>
+                </select>
+            </div>
+            <div>
+                <b>8. Bantuan Sosial</b>
+                <select id="tambahBantuan" class="form-control">
+                    <option value="Tidak Menerima">Tidak Menerima Bantuan</option>
+                    <option value="PKH Aktif">PKH Aktif</option>
+                    <option value="BLT Aktif">BLT Aktif</option>
+                    <option value="PKH / BLT Aktif" selected>PKH / BLT Aktif</option>
+                    <option value="BPNT Sembako">BPNT Sembako</option>
+                </select>
+            </div>
+        </div>
+
+        <button class="btn-success" style="width: 100%; justify-content: center; padding: 12px;" onclick="simpanWargaBaru()">Simpan Data Warga</button>
+    </div>
+</div>
+
+<!-- ================= MODAL 4: DETAIL & EDIT RINCIAN WARGA (TERLINDUNGI) ================= -->
+<div id="fotoModal" class="modal-overlay" onclick="tutupModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <button class="close-btn" onclick="tutupModalBtn()">&times;</button>
+        
+        <div id="containerHeaderModal" style="text-align: center; margin-bottom: 15px;">
+            <div class="foto-warga-besar" id="modalFotoWarga">👤</div>
+            <div class="foto-warga-aksi" id="modalFotoAksi">
+                <button onclick="document.getElementById('inputFotoWarga').click()">📷 Unggah / Ganti Foto</button>
+                <button onclick="hapusFotoWarga()">🗑️ Hapus Foto</button>
+            </div>
+            <input type="file" id="inputFotoWarga" accept="image/*" style="display:none" onchange="unggahFotoWarga(this)">
+            <div id="modalNamaWrap" style="font-size: 20px; font-weight: 700; color: var(--navy); margin-bottom: 4px;"></div>
+            <div id="modalNikWrap" style="font-size: 13px; color: #525c73; margin-bottom: 2px; font-family: var(--font-mono);"></div>
+            <div id="modalAlamatWrap" style="font-size: 12.5px; color: #525c73; font-weight: 600;"></div>
+            <div id="modalCatatanSensor" style="display:none; margin-top:10px; font-size:12px; color:#7a5a12; background:#fff8e6; border:1px dashed var(--gold); border-radius:8px; padding:8px 10px; line-height:1.5;">
+                🔒 Identitas dan data kesejahteraan keluarga ini disensor untuk tampilan umum. Data lengkap hanya untuk aparat desa.
+            </div>
+        </div>
+
+        <div class="modal-grid">
+            <div><b>1. Kepemilikan Rumah</b><div id="mKepemilikan">-</div></div>
+            <div><b>2. Fasilitas Kamar Mandi</b><div id="mKamarMandi">-</div></div>
+            <div><b>3. Penggunaan Air</b><div id="mAir">-</div></div>
+            <div style="background: #fdfdfd; padding: 5px; border-radius: 6px; border: 1px solid #eee;">
+                <b>4. Kondisi Fisik Rumah:</b>
+                <div style="margin-top: 4px; color: #c5221f; font-size: 12px;">
+                    Atap: <span id="mAtap" style="color: #333;">-</span> | 
+                    Dinding: <span id="mDinding" style="color: #333;">-</span> | 
+                    Lantai: <span id="mLantai" style="color: #333;">-</span>
+                </div>
+            </div>
+            <div><b>5. Jumlah Anggota Jiwa</b><div id="mPenduduk">-</div></div>
+            <div><b>6. Klasifikasi Desil</b><div id="mKemiskinan">-</div></div>
+            <div><b>7. Pendidikan Terakhir</b><div id="mPendidikan">-</div></div>
+            <div><b>8. Program Bansos</b><div id="mBantuan">-</div></div>
+        </div>
+
+        <div id="containerTombolAksiDetail" style="margin-top: 20px; display: flex; gap: 10px;"></div>
+    </div>
+</div>
+
+<header>
+    <nav>
+        <a href="index.html" class="logo">
+            <img src="logo-ngadirejo.jpg" alt="Logo Desa" class="logo-gambar">
+            <span>GOWIN<small>Buku Induk Kependudukan Desa</small></span>
+        </a>
+        <div class="nav-links">
+            <a href="index.html" style="color: var(--blue); font-weight: 600;">&larr; Kembali ke Beranda</a>
+            <a href="rekap_penduduk.html">Rekap 9 Dusun</a>
+            <a href="admin.html" style="color: var(--gold); font-weight: 700;">Admin</a>
+        </div>
+    </nav>
+</header>
+
+<div class="detail-container">
+    
+    <div class="tombol-kembali-hp" style="margin-top: 15px; margin-bottom: 15px;">
+        <a href="index.html" style="display: inline-block; color: #2b5c92; text-decoration: none; font-size: 14px; font-weight: 700; background: #ffffff; padding: 8px 14px; border-radius: 8px; border: 1px solid #dcdfe6;">
+            &larr; Kembali ke Beranda
+        </a>
+    </div>
+
+    <!-- Pilihan Cepat 9 Dusun (Pills) -->
+    <div class="dusun-nav-chips" id="dusunNavChips"></div>
+
+    <div class="section-head" style="margin-bottom: 25px;">
+        <div style="display: flex; align-items: center; flex-wrap: wrap;">
+            <div class="eyebrow" id="eyebrowDusun">DUSUN: GAMBLOK</div>
+            <span id="roleIndicator" class="status-role-badge">Tamu (Akses Lihat Terbatas)</span>
+        </div>
+        <h2 id="pageTitle" style="font-family: var(--font-display); font-size: 30px; color: var(--navy); margin-bottom: 8px;">Data Kepala Keluarga</h2>
+        <p id="subTitle" style="color: #525c73; font-size: 15px;">Daftar Kepala Keluarga di Desa Gondang Winangun. Rincian per-KK dilindungi dan hanya dapat dibuka oleh pemilik No. KK atau petugas berwenang.</p>
+    </div>
+
+    <div id="bannerSumber" style="display:none; background:#fff3cd; border:1px solid #ffe08a; color:#7a5a12; border-radius:10px; padding:10px 14px; font-size:13px; margin-bottom:15px;">
+        ⚠️ Tidak dapat terhubung ke database desa, sehingga data belum bisa ditampilkan. Periksa koneksi internet lalu muat ulang halaman.
+    </div>
+
+    <!-- Kartu Ringkasan Atas -->
+    <div class="summary-grid-v2" style="margin-bottom: 25px;">
+        <div class="stat-card-v2">
+            <div class="stat-icon blue">👨‍👩‍👧‍👦</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statKKDusun">0</div>
+                <div class="stat-title">KK Terdata di Dusun Ini</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon green">👥</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statJiwaDusun">0</div>
+                <div class="stat-title">Jumlah Jiwa Terdata</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon gold">🏡</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statRTCount">0 RT</div>
+                <div class="stat-title">Jumlah Rukun Tetangga</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="top-action-row">
+        <div class="rt-filter-row" id="filterContainer"></div>
+        
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <button class="print-btn" onclick="window.print()">🖨️ Cetak / PDF</button>
+            <button class="btn-secondary" onclick="exportDataCSV()">📥 Export CSV</button>
+            <button id="btnTambahWarga" class="tambah-btn" onclick="klikTambahWarga()">+ Tambah Warga</button>
+            <button id="btnLogin" class="login-btn" onclick="bukaLoginModal()">🔒 Login Petugas</button>
+            <button id="btnLogout" class="logout-btn" onclick="prosesLogout()">🚪 Logout Petugas</button>
+        </div>
+    </div>
+
+    <div class="table-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+            <h3 id="tabelJudul" style="font-family: var(--font-display); font-size: 18px; color: var(--navy); margin: 0;">Daftar Warga</h3>
+            <span id="labelJumlahTampil" style="font-size: 13px; color: #525c73; font-weight: 600;">Menampilkan 0 KK</span>
+        </div>
+        
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">No</th>
+                    <th class="no-print" style="width: 60px;">Foto</th>
+                    <th>Nama Kepala Keluarga</th>
+                    <th>Nomor KK / NIK</th>
+                    <th>RT</th>
+                    <th>Jumlah Jiwa</th>
+                    <th>Status Kerahasiaan</th>
+                    <th class="no-print" style="text-align: right; width: 150px;">Aksi Rincian</th>
+                </tr>
+            </thead>
+            <tbody id="tabelData">
+                <tr><td colspan="8" style="text-align:center; color:#525c73; padding: 25px;">Memuat data warga...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- FOOTER -->
+<footer style="margin-top: 40px; background-color: var(--navy); color: #ffffff; padding: 40px 0 20px 0; border-top: 4px solid var(--gold);">
+    <div class="wrap" style="max-width: 1180px; margin: 0 auto; padding: 0 20px;">
+        <div class="footer-bottom" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.7);">
+            <span>&copy; 2026 Pemerintah Desa Gondang Winangun</span>
+            <span>Sistem Kependudukan &amp; Perlindungan Kerahasiaan Data KK</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    let dusunAktif = urlParams.get('dusun') ? urlParams.get('dusun').toUpperCase() : 'GAMBLOK';
+    let semuaDataWarga = [];
+    let rtAktif = 'SEMUA';
+    let targetWargaVerifikasi = null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        // Status login/logout ditampilkan lebih dulu agar tombol selalu sesuai sesi
+        // walaupun pemuatan data lambat atau gagal.
+        perbaruiStatusRoleUI();
+        isiOpsiDusunModalLogin();
+        buatNavigasiDusun();
+        await AuthService.ready;
+        perbaruiStatusRoleUI();
+        try { await muatDataPenduduk(); }
+        catch (e) { console.error('Gagal memuat data penduduk:', e); }
+        perbaruiStatusRoleUI();
+    });
+
+    function isiOpsiDusunModalLogin() {
+        const select = document.getElementById('loginDusunSelect');
+        select.innerHTML = '';
+        DAFTAR_DUSUN.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d;
+            opt.innerText = `Dusun ${d}`;
+            select.appendChild(opt);
+        });
+    }
+
+    function gantiPilihanPeranLogin() {
+        const role = document.getElementById('loginRoleSelect').value;
+        document.getElementById('wrapperPilihDusunLogin').style.display = (role === 'admin') ? 'none' : 'block';
+    }
+
+    function buatNavigasiDusun() {
+        const cont = document.getElementById('dusunNavChips');
+        cont.innerHTML = '';
+        DAFTAR_DUSUN.forEach(d => {
+            const btn = document.createElement('button');
+            btn.className = `dusun-pill ${d === dusunAktif ? 'active' : ''}`;
+            btn.innerText = `Dusun ${d}`;
+            btn.onclick = () => {
+                dusunAktif = d;
+                document.querySelectorAll('.dusun-pill').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                perbaruiTampilanDusun();
+            };
+            cont.appendChild(btn);
+        });
+    }
+
+    // ================= UTILITAS FOTO =================
+    function kecilkanFoto(file, W, H, mutu) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = reject;
+            reader.onload = e => {
+                const img = new Image();
+                img.onerror = reject;
+                img.onload = () => {
+                    const c = document.createElement('canvas');
+                    c.width = W; c.height = H;
+                    const r = Math.max(W / img.width, H / img.height);
+                    const iw = img.width * r, ih = img.height * r;
+                    c.getContext('2d').drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
+                    resolve(c.toDataURL('image/jpeg', mutu));
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+    // ================= FOTO PER WARGA (KK) =================
+    // Foto hanya diunduh & tampil untuk petugas berwenang; tamu hanya melihat ikon gembok.
+    let wargaModalAktif = null;
+    let cacheFotoWarga = {};
+    async function muatFotoWarga() { cacheFotoWarga = await DataService.getFotoWarga(); }
+    function ambilFoto(w) { return cacheFotoWarga[String(w.id)] || ''; }
+    async function simpanFoto(w, dataUrl) {
+        try {
+            await DataService.simpanFotoWarga(w, dataUrl);
+            if (dataUrl) cacheFotoWarga[String(w.id)] = dataUrl; else delete cacheFotoWarga[String(w.id)];
+            return true;
+        } catch (e) { alert(e.message); return false; }
+    }
+    function htmlFotoThumb(w, buka) {
+        if (!buka) return '<div class="foto-warga-thumb" title="Foto hanya untuk aparat">🔒</div>';
+        const f = ambilFoto(w);
+        return f ? `<div class="foto-warga-thumb"><img src="${f}" alt="Foto"></div>` : '<div class="foto-warga-thumb">👤</div>';
+    }
+    function renderFotoModal(w, buka) {
+        const box = document.getElementById('modalFotoWarga');
+        const f = buka ? ambilFoto(w) : '';
+        box.innerHTML = buka ? (f ? `<img src="${f}" alt="Foto">` : '👤') : '🔒';
+        document.getElementById('modalFotoAksi').style.display = buka ? 'flex' : 'none';
+    }
+    async function unggahFotoWarga(input) {
+        const file = input.files && input.files[0];
+        const w = wargaModalAktif;
+        input.value = '';
+        if (!file || !w) return;
+        if (!AuthService.canManage(w.dusun)) return alert('Hanya Admin atau Kadus dusun ini yang dapat mengunggah foto.');
+        try {
+            const dataUrl = await kecilkanFoto(file, 240, 300, 0.7);
+            if (await simpanFoto(w, dataUrl)) { renderFotoModal(w, true); tampilkanData(rtAktif); }
+        } catch (e) { alert('Foto tidak dapat dibaca. Coba gambar lain.'); }
+    }
+    async function hapusFotoWarga() {
+        const w = wargaModalAktif;
+        if (!w || !AuthService.canManage(w.dusun)) return;
+        if (!confirm('Hapus foto warga ini?')) return;
+        if (await simpanFoto(w, '')) { renderFotoModal(w, true); tampilkanData(rtAktif); }
+    }
+
+    function perbaruiTampilanDusun() {
+        document.getElementById('infoTambahDusun').innerText = `Dusun: ${dusunAktif}`;
+        document.getElementById('eyebrowDusun').innerText = `DUSUN: ${dusunAktif}`;
+        document.getElementById('pageTitle').innerText = `Data Kepala Keluarga — Dusun ${dusunAktif}`;
+        
+        inisialisasiTombolRT();
+        perbaruiStatusRoleUI();
+    }
+
+    async function muatDataPenduduk() {
+        semuaDataWarga = await DataService.getPenduduk();
+        await muatFotoWarga();
+        const banner = document.getElementById('bannerSumber');
+        if (banner) banner.style.display = (DataService.sumber === 'error') ? 'block' : 'none';
+        perbaruiTampilanDusun();
+    }
+
+    // Status login hanya berlaku untuk dusun yang sedang dibuka:
+    //  - Admin            : aktif di semua dusun
+    //  - Kadus dusun X    : aktif hanya di dusun X, di dusun lain tampil sebagai tamu
+    function perbaruiStatusRoleUI() {
+        const roleBadge = document.getElementById('roleIndicator');
+        const btnLogin = document.getElementById('btnLogin');
+        const btnLogout = document.getElementById('btnLogout');
+        const adaDusun = (typeof dusunAktif !== 'undefined');
+
+        if (AuthService.isAdmin()) {
+            roleBadge.innerText = '🛡️ Administrator Desa (Akses Penuh)';
+            roleBadge.style.background = '#e6f4ea';
+            roleBadge.style.color = '#137333';
+            btnLogin.style.display = 'none';
+            btnLogout.style.display = 'flex';
+        } else if (adaDusun && AuthService.isKadus(dusunAktif)) {
+            roleBadge.innerText = `👔 Kepala Dusun ${dusunAktif} (Akses Kelola)`;
+            roleBadge.style.background = '#e8f0fe';
+            roleBadge.style.color = '#1a73e8';
+            btnLogin.style.display = 'none';
+            btnLogout.style.display = 'flex';
+        } else {
+            roleBadge.innerText = '👤 Tamu / Warga (Akses Terbatas)';
+            roleBadge.style.background = '#eef2f7';
+            roleBadge.style.color = '#5f6368';
+            btnLogin.style.display = 'flex';
+            btnLogout.style.display = 'none';
+        }
+    }
+
+    function inisialisasiTombolRT() {
+        const filterContainer = document.getElementById('filterContainer');
+        filterContainer.innerHTML = '';
+
+        let wargaDusun = semuaDataWarga.filter(w => String(w.dusun || '').trim().toUpperCase() === dusunAktif);
+        
+        document.getElementById('statKKDusun').innerText = `${wargaDusun.length} KK`;
+        let totalJiwa = wargaDusun.reduce((acc, curr) => acc + (parseInt(curr.jumlah_jiwa) || 1), 0);
+        document.getElementById('statJiwaDusun').innerText = `${totalJiwa} Jiwa`;
+
+        let daftarRTSet = new Set();
+        wargaDusun.forEach(w => {
+            let rtData = String(w.rt || '').trim();
+            if (rtData && rtData !== '-') {
+                daftarRTSet.add(rtData);
+            }
+        });
+
+        let daftarRT = Array.from(daftarRTSet).sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+        document.getElementById('statRTCount').innerText = `${daftarRT.length} RT`;
+
+        const selectDropdown = document.createElement('select');
+        selectDropdown.className = 'select-filter';
+        selectDropdown.onchange = function() { 
+            rtAktif = this.value;
+            tampilkanData(rtAktif); 
+        };
+
+        const optSemua = document.createElement('option');
+        optSemua.value = 'SEMUA';
+        optSemua.innerText = 'Semua RT';
+        selectDropdown.appendChild(optSemua);
+
+        daftarRT.forEach((rt) => {
+            const option = document.createElement('option');
+            option.value = rt;
+            option.innerText = rt;
+            selectDropdown.appendChild(option);
+        });
+
+        filterContainer.appendChild(selectDropdown);
+        rtAktif = 'SEMUA';
+        tampilkanData(rtAktif);
+    }
+
+    function tampilkanData(rt) {
+        const tbody = document.getElementById('tabelData');
+        tbody.innerHTML = '';
+
+        let filtered = semuaDataWarga.filter(w => {
+            let matchDusun = String(w.dusun || '').trim().toUpperCase() === dusunAktif;
+            let matchRt = (rt === 'SEMUA') || (String(w.rt || '').trim() === rt);
+            let hasNama = w.nama && w.nama !== '-' && w.nama !== '';
+            return matchDusun && matchRt && hasNama;
+        });
+
+        document.getElementById('labelJumlahTampil').innerText = `Menampilkan ${filtered.length} KK`;
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="8" style="text-align:center; color:#525c73; padding: 30px;">
+                        <em>Belum ada data warga yang terdaftar di Dusun ${dusunAktif}.</em><br>
+                        <small style="color:#888;">(Data hanya ada jika telah diinputkan atau berasal dari data resmi dusun terkait)</small>
+                    </td>
+                </tr>`;
+            return;
+        }
+
+        const isAuth = AuthService.canManage(dusunAktif);
+
+        filtered.forEach((w, idx) => {
+            const tr = document.createElement('tr');
+            
+            let displayNik = Mask.nik(w.nik, isAuth);
+
+            let badgeStatus = isAuth 
+                ? '<span class="badge badge-success">Terbuka (Aparat)</span>'
+                : '<span class="badge badge-warning">🔒 Butuh No. KK</span>';
+
+            tr.innerHTML = `
+                <td>${(idx + 1).toString().padStart(2, '0')}</td>
+                <td class="no-print">${htmlFotoThumb(w, isAuth)}</td>
+                <td><strong>${Mask.nama(w.nama, isAuth)}</strong></td>
+                <td style="font-family: var(--font-mono); font-size: 12.5px; color: #525c73;">${displayNik}</td>
+                <td><span style="font-weight: 600;">${w.rt || '-'}</span></td>
+                <td>${w.jumlah_jiwa || 1} Jiwa</td>
+                <td>${badgeStatus}</td>
+                <td class="no-print" style="text-align: right;">
+                    <button class="btn-detail-link" onclick="klikLihatRincianWarga('${w.id}')">
+                        ${isAuth ? 'Buka & Kelola &rarr;' : 'Lihat Rincian 🔒'}
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // ================= PRIVASI PER-KK: VERIFIKASI SEBELUM MELIHAT DETAIL =================
+    function klikLihatRincianWarga(id) {
+        let w = semuaDataWarga.find(item => String(item.id) === String(id));
+        if (!w) return;
+
+        // 1. Jika Aparat/Admin/Kadus yang berwenang sedang login -> Langsung Buka
+        if (AuthService.canManage(w.dusun)) {
+            bukaModalDetailPenuh(w, true);
+            return;
+        }
+
+        // 2. Jika bukan aparat, tampilkan Popup Verifikasi No. KK pemilik
+        targetWargaVerifikasi = w;
+        document.getElementById('verifikasiNamaKK').innerText = Mask.nama(w.nama);
+        document.getElementById('verifikasiDusunRT').innerText = `Dusun ${w.dusun} (${w.rt || 'RT 01'})`;
+        document.getElementById('inputVerifikasiNoKK').value = '';
+        document.getElementById('verifikasiErrorMsg').style.display = 'none';
+        document.getElementById('modalVerifikasiPrivasiKK').style.display = 'flex';
+    }
+
+    function tutupVerifikasiModal() {
+        document.getElementById('modalVerifikasiPrivasiKK').style.display = 'none';
+        targetWargaVerifikasi = null;
+    }
+
+    async function prosesVerifikasiNoKK() {
+        if (!targetWargaVerifikasi) return;
+        const inputKK = document.getElementById('inputVerifikasiNoKK').value.trim();
+        const errorMsg = document.getElementById('verifikasiErrorMsg');
+
+        if (!inputKK) {
+            errorMsg.style.display = 'block';
+            errorMsg.innerText = 'Nomor KK atau NIK wajib dimasukkan!';
+            return;
+        }
+
+        const isMatch = await AuthService.verifikasiKK(targetWargaVerifikasi, inputKK);
+
+        if (isMatch) {
+            tutupVerifikasiModal();
+            bukaModalDetailPenuh(targetWargaVerifikasi, false);
+        } else {
+            errorMsg.style.display = 'block';
+            errorMsg.innerText = 'Akses Ditolak: Nomor KK atau NIK tidak cocok dengan data Kepala Keluarga ini!';
+        }
+    }
+
+    function bukaModalDetailPenuh(w, isAuthorizedOfficer) {
+        const buka = isAuthorizedOfficer;           // hanya aparat yang melihat data asli
+        const SENSOR = '🔒 Disensor';
+        wargaModalAktif = w;
+        renderFotoModal(w, buka);
+        document.getElementById('modalNamaWrap').innerText = Mask.nama(w.nama, buka);
+        document.getElementById('modalNikWrap').innerText = `Nomor KK / NIK: ${Mask.nik(w.nik, buka)}`;
+        document.getElementById('modalAlamatWrap').innerText = `Dusun ${w.dusun} — ${w.rt || '-'}`;
+        document.getElementById('modalCatatanSensor').style.display = buka ? 'none' : 'block';
+
+        document.getElementById('mKepemilikan').innerText = w.kepemilikan_rumah || '-';
+        document.getElementById('mKamarMandi').innerText = w.kamar_mandi || '-';
+        document.getElementById('mAir').innerText = w.penggunaan_air || '-';
+        document.getElementById('mAtap').innerText = w.atap || '-';
+        document.getElementById('mDinding').innerText = w.dinding || '-';
+        document.getElementById('mLantai').innerText = w.lantai || '-';
+        document.getElementById('mPenduduk').innerText = `${w.jumlah_jiwa || 1} Jiwa`;
+        // Data kesejahteraan (desil & bansos) sensitif: disensor untuk non-aparat
+        document.getElementById('mKemiskinan').innerText = buka ? (w.status_kemiskinan || '-') : SENSOR;
+        document.getElementById('mPendidikan').innerText = w.pendidikan || '-';
+        document.getElementById('mBantuan').innerText = buka ? (w.bantuan_sosial || '-') : SENSOR;
+
+        const containerTombol = document.getElementById('containerTombolAksiDetail');
+        containerTombol.innerHTML = '';
+
+        if (isAuthorizedOfficer) {
+            containerTombol.innerHTML = `
+                <button class="btn-danger" style="background:#dc3545; color:#fff; border:none; padding:10px 16px; border-radius:8px; font-weight:600; cursor:pointer;" onclick="hapusWarga('${w.id}', '${w.dusun}')">🗑️ Hapus Data</button>
+                <button class="btn-primary" style="flex-grow:1; justify-content:center;" onclick="tutupModalBtn()">Selesai &amp; Tutup</button>
+            `;
+        } else {
+            containerTombol.innerHTML = `
+                <button class="btn-secondary" style="width:100%; justify-content:center; padding: 11px;" onclick="tutupModalBtn()">Tutup Rincian Keluarga</button>
+            `;
+        }
+
+        document.getElementById('fotoModal').style.display = 'flex';
+    }
+
+    function tutupModalBtn() { document.getElementById('fotoModal').style.display = 'none'; }
+    function tutupModal(e) { if(e.target.id === 'fotoModal') tutupModalBtn(); }
+
+    // ================= CRUD OTORISASI: TAMBAH & HAPUS WARGA =================
+    function klikTambahWarga() {
+        if (!AuthService.canManage(dusunAktif)) {
+            alert(`Akses Ditolak: Anda harus login sebagai Kepala Dusun ${dusunAktif} atau Admin Desa untuk menambah data warga.`);
+            bukaLoginModal();
+            return;
+        }
+        bukaTambahModal();
+    }
+
+    function bukaTambahModal() {
+        document.getElementById('modalTambahWarga').style.display = 'flex';
+        document.getElementById('tambahRt').value = rtAktif !== 'SEMUA' ? rtAktif : 'RT 01';
+    }
+    function tutupTambahModalBtn() { document.getElementById('modalTambahWarga').style.display = 'none'; }
+    function tutupTambahModal(e) { if(e.target.id === 'modalTambahWarga') tutupTambahModalBtn(); }
+
+    async function simpanWargaBaru() {
+        let nama = document.getElementById('tambahNama').value.trim();
+        let nik = document.getElementById('tambahNik').value.trim();
+        let rt = document.getElementById('tambahRt').value.trim();
+
+        if (!nama) {
+            alert("Nama Kepala Keluarga wajib diisi!");
+            return;
+        }
+
+        let dataBaru = {
+            id: Date.now(),
+            nama: nama,
+            nik: nik || ('332301' + Math.floor(1000000000 + Math.random() * 9000000000)),
+            dusun: dusunAktif,
+            rt: rt || 'RT 01',
+            jumlah_jiwa: parseInt(document.getElementById('tambahJumlahJiwa').value) || 1,
+            kepemilikan_rumah: document.getElementById('tambahKepemilikan').value,
+            kamar_mandi: document.getElementById('tambahKamarMandi').value,
+            penggunaan_air: document.getElementById('tambahAir').value,
+            atap: document.getElementById('tambahAtap').value,
+            dinding: document.getElementById('tambahDinding').value,
+            lantai: document.getElementById('tambahLantai').value,
+            status_kemiskinan: document.getElementById('tambahKemiskinan').value,
+            pendidikan: document.getElementById('tambahPendidikan').value,
+            bantuan_sosial: document.getElementById('tambahBantuan').value
+        };
+
+        try {
+            await DataService.simpanPenduduk(dataBaru);
+            alert(`Berhasil! Data warga ${nama} telah disimpan.`);
+            document.getElementById('tambahNama').value = '';
+            document.getElementById('tambahNik').value = '';
+            tutupTambahModalBtn();
+            muatDataPenduduk();
+        } catch(err) {
+            alert(err.message);
+        }
+    }
+
+    async function hapusWarga(id, dusun) {
+        if (!confirm("Apakah Anda yakin ingin menghapus data warga ini?")) return;
+        try {
+            await DataService.hapusPenduduk(id, dusun);
+            alert("Data warga berhasil dihapus.");
+            tutupModalBtn();
+            muatDataPenduduk();
+        } catch(err) {
+            alert(err.message);
+        }
+    }
+
+    // ================= LOGIN & LOGOUT PETUGAS =================
+    function bukaLoginModal() {
+        document.getElementById('modalLoginAuth').style.display = 'flex';
+        document.getElementById('loginPasswordInput').value = '';
+        document.getElementById('loginErrorMsg').style.display = 'none';
+        document.getElementById('loginDusunSelect').value = dusunAktif;
+        const info = document.getElementById('loginInfoSesi');
+        if (AuthService.isKadus() && !AuthService.isKadus(dusunAktif)) {
+            info.innerText = `Saat ini Kadus Dusun ${AuthService.getDusun()} sedang login di perangkat ini. Login baru akan menggantikan sesi tersebut.`;
+            info.style.display = 'block';
+        } else {
+            info.style.display = 'none';
+        }
+    }
+    function tutupLoginModal() { document.getElementById('modalLoginAuth').style.display = 'none'; }
+
+    async function prosesLoginAuth() {
+        const role = document.getElementById('loginRoleSelect').value;
+        const password = document.getElementById('loginPasswordInput').value;
+        const dusun = document.getElementById('loginDusunSelect').value;
+        const errMsg = document.getElementById('loginErrorMsg');
+
+        const tombol = document.querySelector('#modalLoginAuth button.btn-primary, #modalLoginAuth .btn-primary');
+        if (tombol) { tombol.disabled = true; tombol.dataset.teks = tombol.innerText; tombol.innerText = 'Memeriksa...'; }
+        let res;
+        try {
+            res = (role === 'admin') ? await AuthService.loginAdmin(password) : await AuthService.loginKadus(dusun, password);
+        } catch (e) {
+            res = { success: false, message: 'Terjadi kesalahan: ' + e.message };
+        }
+        if (tombol) { tombol.disabled = false; tombol.innerText = tombol.dataset.teks || 'Masuk'; }
+
+        if (res.success) {
+            tutupLoginModal();
+            perbaruiStatusRoleUI();
+            await muatDataPenduduk();
+            await new Promise(r => setTimeout(r, 60));   // beri waktu browser menggambar tabel sebelum alert muncul
+            alert(`Login Berhasil sebagai ${res.role.toUpperCase()} ${role === 'kadus' ? 'Dusun ' + dusun : ''}! Hak kelola data telah aktif.`);
+        } else {
+            errMsg.style.display = 'block';
+            errMsg.innerText = res.message;
+        }
+    }
+
+    async function prosesLogout() {
+        const siapa = AuthService.isAdmin() ? 'Administrator Desa' : `Kepala Dusun ${AuthService.getDusun()}`;
+        if (!confirm(`Keluar dari akun ${siapa}?`)) return;
+        tutupModalBtn();
+        await AuthService.logout();
+        perbaruiStatusRoleUI();
+        await muatDataPenduduk();
+        alert("Logout berhasil. Anda kembali ke mode akses tamu/warga.");
+    }
+
+    function exportDataCSV() {
+        let filtered = semuaDataWarga.filter(w => String(w.dusun || '').trim().toUpperCase() === dusunAktif);
+        if (filtered.length === 0) return alert("Tidak ada data warga di dusun ini.");
+
+        let csv = "No,Nama KK,Dusun,RT,Jumlah Jiwa\n";
+        filtered.forEach((w, i) => {
+            csv += `"${i+1}","${Mask.nama(w.nama, AuthService.canManage(dusunAktif))}","${w.dusun}","${w.rt}","${w.jumlah_jiwa || 1}"\n`;
+        });
+
+        let blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        let url = URL.createObjectURL(blob);
+        let link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", `Daftar_KK_Dusun_${dusunAktif}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rekapitulasi Kependudukan — Desa Gondang Winangun</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Pustaka JavaScript Supabase & DataService -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data-service.js"></script>
+    <style>
+        .rekap-container { max-width: 1180px; margin: 30px auto 60px auto; padding: 0 20px; }
+        .rekap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; margin-top: 25px; }
+        .rekap-card { 
+            background: #ffffff; 
+            border: 1.5px solid var(--line); 
+            border-radius: 16px; 
+            padding: 24px; 
+            box-shadow: 0 10px 30px -15px rgba(18, 35, 63, 0.08); 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .rekap-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 14px 30px -10px rgba(18, 35, 63, 0.15);
+            border-color: var(--blue);
+        }
+        .rekap-card h3 { font-family: var(--font-display); font-size: 20px; color: var(--navy); margin: 0 0 5px; }
+        .rekap-card p { font-size: 13px; color: #525c73; margin: 0; }
+        .rekap-card .angka { 
+            font-family: var(--font-display); 
+            font-size: 26px; 
+            font-weight: 700; 
+            color: var(--navy); 
+            background: #f4f6f9; 
+            padding: 12px 18px; 
+            border-radius: 12px; 
+            border: 1px solid var(--line); 
+            text-align: center;
+            min-width: 90px;
+        }
+        .btn-buka { display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--blue); text-decoration: none; }
+        .btn-buka:hover { text-decoration: underline; }
+    </style>
+</head>
+<body style="background-color: #f4f6f9;">
+
+<!-- KOP SURAT PRINT RESMI -->
+<div class="print-letterhead">
+    <h3>PEMERINTAH KABUPATEN TEMANGGUNG</h3>
+    <h3>KECAMATAN NGADIREJO</h3>
+    <h2>PEMERINTAH DESA GONDANG WINANGUN</h2>
+    <p>Alamat: Jl. Ngadirejo - Nglarug km 1, Desa Gondang Winangun, Kode Pos 56255</p>
+    <p><strong>REKAPITULASI DATA KEPENDUDUKAN DESA TAHUN 2026</strong></p>
+    <hr style="border: 1px solid #000; margin-top: 8px;">
+</div>
+
+<header>
+    <nav>
+        <a href="index.html" class="logo">
+            <img src="logo-ngadirejo.jpg" alt="Logo Desa" class="logo-gambar">
+            <span>GOWIN<small>Rekapitulasi Kependudukan Wilayah</small></span>
+        </a>
+        <div class="nav-links">
+            <a href="index.html" style="color: var(--blue); font-weight: 600;">&larr; Kembali ke Beranda</a>
+            <a href="penduduk.html">Data Penduduk</a>
+            <a href="admin.html" style="color: var(--gold); font-weight: 700;">Admin</a>
+        </div>
+    </nav>
+</header>
+
+<div class="rekap-container">
+    
+    <div class="tombol-kembali-hp" style="margin-top: 15px; margin-bottom: 15px;">
+        <a href="index.html" style="display: inline-block; color: #2b5c92; text-decoration: none; font-size: 14px; font-weight: 700; background: #ffffff; padding: 8px 14px; border-radius: 8px; border: 1px solid #dcdfe6;">
+            &larr; Kembali ke Beranda
+        </a>
+    </div>
+
+    <div class="section-head" style="margin-bottom: 25px;">
+        <div class="eyebrow" style="color: var(--gold);">REKAPITULASI TAHUN 2026</div>
+        <h2 style="font-family: var(--font-display); font-size: 32px; color: var(--navy); margin-bottom: 8px;">Rekapitulasi Penduduk 9 Dusun</h2>
+        <p style="color: #525c73; font-size: 15px;">Statistik perbandingan jumlah Kepala Keluarga (KK) dan estimasi jiwa di seluruh wilayah administratif Desa Gondang Winangun.</p>
+    </div>
+
+    <!-- Ringkasan Kartu Atas -->
+    <div class="summary-grid-v2">
+        <div class="stat-card-v2">
+            <div class="stat-icon blue">👨‍👩‍👧‍👦</div>
+            <div class="stat-info">
+                <div class="stat-num" id="rekapTotalKK">0</div>
+                <div class="stat-title">Total Kepala Keluarga</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon green">👥</div>
+            <div class="stat-info">
+                <div class="stat-num" id="rekapTotalJiwa">0</div>
+                <div class="stat-title">Total Jiwa Terdata</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon gold">🏘️</div>
+            <div class="stat-info">
+                <div class="stat-num">9 Dusun</div>
+                <div class="stat-title">Cakupan Wilayah</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon red">📈</div>
+            <div class="stat-info">
+                <div class="stat-num" id="rekapRataKK">0 KK</div>
+                <div class="stat-title">Rata-rata per Dusun</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tombol Aksi -->
+    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 15px;">
+        <button class="print-btn" onclick="window.print()">🖨️ Cetak Laporan Rekap</button>
+    </div>
+
+    <!-- Kotak Hasil Rekap 9 Dusun -->
+    <div id="gridRekapDusun" class="rekap-grid">
+        <p style="color: #525c73; font-style: italic;">Sedang menghitung data kependudukan 9 dusun...</p>
+    </div>
+
+    <!-- Tabel Rekapitulasi Komprehensif -->
+    <div class="table-box" style="margin-top: 35px;">
+        <h3 style="font-family: var(--font-display); font-size: 20px; color: var(--navy); margin-bottom: 15px;">Tabel Komparasi Data Wilayah Dusun</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 60px;">No</th>
+                    <th>Nama Dusun</th>
+                    <th>Jumlah Kepala Keluarga</th>
+                    <th>Estimasi Jumlah Jiwa</th>
+                    <th>Rata-rata Jiwa/KK</th>
+                    <th style="text-align: right;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="tbodyTabelKomparasi">
+                <tr><td colspan="6" style="text-align:center; color:#525c73;">Memuat tabel komparasi...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer style="margin-top: 40px; background-color: var(--navy); color: #ffffff; padding: 40px 0 20px 0; border-top: 4px solid var(--gold);">
+    <div class="wrap" style="max-width: 1180px; margin: 0 auto; padding: 0 20px;">
+        <div class="footer-bottom" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.7);">
+            <span>&copy; 2026 Pemerintah Desa Gondang Winangun</span>
+            <span>Rekapitulasi Kependudukan Wilayah Terpadu</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+    async function muatRekapPenduduk() {
+        const dataWarga = await DataService.getPenduduk();
+        const gridContainer = document.getElementById('gridRekapDusun');
+        const tbodyKomparasi = document.getElementById('tbodyTabelKomparasi');
+        
+        gridContainer.innerHTML = '';
+        tbodyKomparasi.innerHTML = '';
+
+        let totalSemuaKK = dataWarga.length;
+        let totalSemuaJiwa = 0;
+
+        DAFTAR_DUSUN.forEach((dusun, idx) => {
+            const wargaDusun = dataWarga.filter(w => {
+                const dusunVal = String(w.dusun || '').trim().toUpperCase();
+                const namaVal = String(w.nama || '').trim();
+                return dusunVal === dusun && namaVal !== '-' && namaVal !== '';
+            });
+
+            const jmlKK = wargaDusun.length;
+            const jmlJiwa = wargaDusun.reduce((acc, curr) => acc + (parseInt(curr.jumlah_jiwa) || 1), 0);
+            totalSemuaJiwa += jmlJiwa;
+
+            const rasio = jmlKK > 0 ? (jmlJiwa / jmlKK).toFixed(1) : '0';
+
+            // Kartu Dusun
+            const card = document.createElement('div');
+            card.className = 'rekap-card';
+            card.innerHTML = `
+                <div>
+                    <span style="font-size: 11px; font-weight: 700; color: var(--gold); letter-spacing: 0.05em;">DUSUN ${(idx + 1).toString().padStart(2, '0')}</span>
+                    <h3>Dusun ${dusun}</h3>
+                    <p>${jmlJiwa} Jiwa Terdata</p>
+                    <a href="penduduk.html?dusun=${encodeURIComponent(dusun)}" class="btn-buka">Lihat Warga Dusun &rarr;</a>
+                </div>
+                <div class="angka">
+                    <div>${jmlKK}</div>
+                    <div style="font-size: 11px; font-weight: normal; color: #525c73; text-transform: uppercase;">KK</div>
+                </div>
+            `;
+            gridContainer.appendChild(card);
+
+            // Baris Tabel Komparasi
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${(idx + 1).toString().padStart(2, '0')}</td>
+                <td><strong>Dusun ${dusun}</strong></td>
+                <td><strong>${jmlKK} KK</strong></td>
+                <td>${jmlJiwa} Jiwa</td>
+                <td>${rasio} Jiwa / KK</td>
+                <td style="text-align: right;">
+                    <a href="penduduk.html?dusun=${encodeURIComponent(dusun)}" class="btn-secondary" style="text-decoration: none; font-size: 12px; padding: 4px 10px;">Buka &rarr;</a>
+                </td>
+            `;
+            tbodyKomparasi.appendChild(tr);
+        });
+
+        // Update Kartu Ringkasan Atas
+        document.getElementById('rekapTotalKK').innerText = `${totalSemuaKK} KK`;
+        document.getElementById('rekapTotalJiwa').innerText = `${totalSemuaJiwa} Jiwa`;
+        document.getElementById('rekapRataKK').innerText = `${Math.round(totalSemuaKK / 9)} KK`;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        muatRekapPenduduk();
+    });
+</script>
+
+</body>
+</html>

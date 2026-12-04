@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tagihan Iuran Sampah Bulanan — Desa Gondang Winangun</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Pustaka JavaScript Supabase & DataService -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data-service.js"></script>
+    <style>
+        .admin-container { max-width: 1180px; margin: 30px auto 60px auto; padding: 0 20px; }
+        .control-box { background: #ffffff; border: 1.5px solid var(--line); border-radius: 18px; padding: 25px; box-shadow: 0 10px 30px -15px rgba(18, 35, 63, 0.08); margin-bottom: 25px; }
+        
+        .sampah-table { width: 100%; border-collapse: collapse; margin-top: 15px; text-align: left; }
+        .sampah-table th { background: var(--navy); color: #fff; padding: 12px 14px; font-size: 13.5px; font-family: var(--font-display); }
+        .sampah-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; vertical-align: middle; color: var(--ink); }
+        .sampah-table tr:hover { background: #fdfbf7; }
+        
+        .badge-status { padding: 6px 14px; border-radius: 50px; font-size: 12px; font-weight: 700; border: none; cursor: pointer; transition: all 0.2s; }
+        .st-lunas { background: #e6f4ea; color: #137333; }
+        .st-belum { background: #fce8e6; color: #c5221f; }
+        
+        .dusun-tab { padding: 8px 16px; background: #ffffff; border: 1.5px solid var(--line); border-radius: 50px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--navy); transition: all 0.2s; white-space: nowrap; }
+        .dusun-tab.active, .dusun-tab:hover { background: var(--navy); color: #fff; border-color: var(--navy); }
+        
+        .rt-container-admin { display: flex; gap: 8px; flex-wrap: wrap; margin: 15px 0; align-items: center; background: #f8f9fc; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--line); }
+        .rt-label-admin { font-size: 12px; font-weight: 700; color: var(--navy); margin-right: 5px; text-transform: uppercase; }
+        .rt-btn-admin { padding: 5px 12px; background: #ffffff; border: 1.5px solid var(--line); border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--navy); cursor: pointer; transition: all 0.2s; }
+        .rt-btn-admin:hover, .rt-btn-admin.active { background: var(--blue); color: #ffffff; border-color: var(--blue); }
+
+        .badge-status:disabled { cursor: default; opacity: 0.85; }
+        .month-select { padding: 9px 14px; border: 1.5px solid var(--line); border-radius: 8px; font-size: 13.5px; font-weight: 600; color: var(--navy); background: #fff; outline: none; cursor: pointer; }
+
+        /* ===== Tampilan HP: tabel berubah menjadi kartu ===== */
+        @media screen and (max-width: 700px) {
+            .detail-container, .admin-container { padding: 0 12px; margin-top: 15px; }
+            .section-head h2 { font-size: 24px !important; }
+            .table-box, .control-box { padding: 14px; border-radius: 14px; }
+            .sampah-table thead { display: none; }
+            .sampah-table, .sampah-table tbody, .sampah-table tr, .sampah-table td { display: block; width: 100%; box-sizing: border-box; }
+            .sampah-table tr { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; padding: 4px 0; background: #fff; }
+            .sampah-table td { display: flex; justify-content: space-between; align-items: center; gap: 14px; text-align: right !important; border-bottom: 1px dashed var(--line); padding: 9px 14px; }
+            .sampah-table td:last-child { border-bottom: none; }
+            .sampah-table td::before { content: attr(data-label); font-weight: 700; color: var(--navy); text-align: left; flex-shrink: 0; font-size: 12.5px; }
+            .sampah-table td[colspan] { display: block; text-align: center !important; }
+            .sampah-table td[colspan]::before { content: none; }
+            .filter-bar, .filter-group { flex-wrap: wrap; }
+            .filter-group > * { flex: 1 1 100%; min-width: 0; }
+        }
+        @media screen and (max-width: 700px) {
+            #containerTabDusun { flex-wrap: nowrap !important; overflow-x: auto; padding-bottom: 6px; }
+            .month-select, .input-search { width: 100%; box-sizing: border-box; }
+        }
+    </style>
+</head>
+<body style="background-color: #f4f6f9;">
+
+<!-- KOP SURAT PRINT RESMI -->
+<div class="print-letterhead">
+    <h3>PEMERINTAH KABUPATEN TEMANGGUNG</h3>
+    <h3>KECAMATAN NGADIREJO</h3>
+    <h2>BADAN PENGELOLA KEBERSIHAN &amp; SAMPAH DESA GONDANG WINANGUN</h2>
+    <p>Alamat: Desa Gondang Winangun, Kec. Ngadirejo, Kab. Temanggung, Kode Pos 56255</p>
+    <p><strong>BUKTI RETRIBUSI &amp; LAPORAN IURAN SAMPAH WARGA</strong></p>
+    <hr style="border: 1px solid #000; margin-top: 8px;">
+</div>
+
+<header>
+    <nav>
+        <a href="index.html" class="logo">
+            <img src="logo-ngadirejo.jpg" alt="Logo Desa" class="logo-gambar">
+            <span>GOWIN<small>Retribusi &amp; Iuran Sampah Bulanan</small></span>
+        </a>
+        <div class="nav-links">
+            <a href="index.html" style="color: var(--blue); font-weight: 600;">&larr; Kembali ke Beranda</a>
+            <a href="penduduk.html">Data Penduduk</a>
+            <a href="admin.html" style="color: var(--gold); font-weight: 700;">Admin</a>
+        </div>
+    </nav>
+</header>
+
+<div class="admin-container">
+    
+    <div class="tombol-kembali-hp" style="margin-top: 15px; margin-bottom: 15px;">
+        <a href="index.html" style="display: inline-block; color: #2b5c92; text-decoration: none; font-size: 14px; font-weight: 700; background: #ffffff; padding: 8px 14px; border-radius: 8px; border: 1px solid #dcdfe6;">
+            &larr; Kembali ke Beranda
+        </a>
+    </div>
+
+    <div class="section-head" style="margin-bottom: 25px;">
+        <div class="eyebrow" style="color: var(--blue);">PENGELOLAAN LINGKUNGAN DESA</div>
+        <h2 style="font-family: var(--font-display); font-size: 32px; color: var(--navy); margin-bottom: 8px;">Manajemen Tagihan Iuran Sampah Bulanan</h2>
+        <p style="color: #525c73; font-size: 15px;">Kelola tarif iuran penarikan sampah mandiri desa dan pantau status pembayaran warga di 9 dusun berdasarkan periode bulan.</p>
+    </div>
+
+    <!-- Ringkasan Statistik -->
+    <div class="summary-grid-v2">
+        <div class="stat-card-v2">
+            <div class="stat-icon green">♻️</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statTotalKK">0</div>
+                <div class="stat-title">Warga Wajib Iuran</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon blue">✅</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statSampahLunas">0</div>
+                <div class="stat-title">Iuran Lunas Bulan Ini</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon red">⏳</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statSampahBelum">0</div>
+                <div class="stat-title">Belum Membayar</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon gold">💰</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statTotalKasSampah">Rp 0</div>
+                <div class="stat-title">Penerimaan Kas Sampah</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PENGATURAN TARIF IURAN SAMPAH -->
+    <div class="control-box" style="background: #fdfbf7; border: 1.5px dashed var(--gold);">
+        <h3 style="font-family: var(--font-display); font-size: 17px; color: var(--navy); margin-bottom: 12px;">⚙️ Konfigurasi Nominal Retribusi Sampah Bulanan</h3>
+        <div style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+            <div style="flex-grow: 1; max-width: 280px;">
+                <label style="font-size: 12px; font-weight: 700; color: var(--navy); display: block; margin-bottom: 5px;">Tarif Iuran Per Rumah Tangga / Bulan (Rp)</label>
+                <input type="number" id="inputTarifSampah" value="15000" class="form-control">
+            </div>
+            <div>
+                <button onclick="simpanTarifSampahAdmin()" class="btn-primary">Simpan Tarif Sampah</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABEL MANAJEMEN SAMPAH -->
+    <div class="control-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <h3 id="judulTabelAdmin" style="font-family: var(--font-display); font-size: 18px; color: var(--navy); margin: 0;">Daftar Warga &amp; Iuran Sampah</h3>
+                <select id="pilihBulan" class="month-select" onchange="gantiBulan()">
+                    <option value="Januari">Januari</option>
+                    <option value="Februari">Februari</option>
+                    <option value="Maret">Maret</option>
+                    <option value="April">April</option>
+                    <option value="Mei">Mei</option>
+                    <option value="Juni">Juni</option>
+                    <option value="Juli">Juli</option>
+                    <option value="Agustus">Agustus</option>
+                    <option value="September">September</option>
+                    <option value="Oktober">Oktober</option>
+                    <option value="November">November</option>
+                    <option value="Desember">Desember</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <input type="text" id="pencarianAdmin" placeholder="Cari nama kepala keluarga..." onkeyup="filterAdminSampah()" class="input-search" style="min-width: 200px;">
+                <button class="print-btn" onclick="window.print()">🖨️ Cetak Rekap</button>
+                <button class="btn-secondary" onclick="exportCSVSampah()">📥 Export CSV</button>
+            </div>
+        </div>
+
+        <!-- Tombol Tab Dusun -->
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;" id="containerTabDusun"></div>
+
+        <!-- Tombol Tab RT -->
+        <div class="rt-container-admin" id="containerTabRT">
+            <span class="rt-label-admin">PILIH RT:</span>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table class="sampah-table">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">No</th>
+                        <th>Nama Kepala Keluarga</th>
+                        <th>Dusun / RT</th>
+                        <th>Periode Bulan</th>
+                        <th>Nominal Retribusi</th>
+                        <th style="text-align: center; width: 170px;">Status Pembayaran</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyAdminSampah">
+                    <tr><td colspan="6" style="text-align: center; color: #525c73; padding: 25px;">Memuat data iuran sampah...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- FOOTER -->
+<footer style="margin-top: 40px; background-color: var(--navy); color: #ffffff; padding: 40px 0 20px 0; border-top: 4px solid var(--gold);">
+    <div class="wrap" style="max-width: 1180px; margin: 0 auto; padding: 0 20px;">
+        <div class="footer-bottom" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.7);">
+            <span>&copy; 2026 Pemerintah Desa Gondang Winangun</span>
+            <span>Sistem Retribusi &amp; Pengelolaan Kebersihan Lingkungan</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+    let wargaGlobal = [];
+    let sampahCloudData = [];
+    let dusunTerpilih = 'GANDU';
+    let rtTerpilih = 'SEMUA';
+    let bulanTerpilih = 'Januari';
+    let tarifSampah = 15000;
+    let barisTampil = [];
+
+    const _norm = v => String(v || '').trim().toUpperCase();
+    // Cocokkan tagihan berdasarkan nama + dusun + bulan (nama sama di dusun lain tidak bentrok)
+    function cariTagihan(w) {
+        return sampahCloudData.find(i =>
+            _norm(i.nama_warga) === _norm(w.nama) &&
+            (!i.dusun || _norm(i.dusun) === _norm(w.dusun)) &&
+            i.bulan === bulanTerpilih);
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        const bulanList = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        const d = new Date();
+        bulanTerpilih = bulanList[d.getMonth()];
+        document.getElementById('pilihBulan').value = bulanTerpilih;
+
+        await AuthService.ready;
+        tarifSampah = parseFloat(await DataService.getPengaturan('tarif_sampah', 15000)) || 15000;
+        document.getElementById('inputTarifSampah').value = tarifSampah;
+        wargaGlobal = await DataService.getPenduduk();
+        sampahCloudData = await DataService.getSampah();
+
+        inisialisasiTabDusun();
+        hitungStatistikSampah();
+    });
+
+    async function simpanTarifSampahAdmin() {
+        let val = parseFloat(document.getElementById('inputTarifSampah').value);
+        if (!val || val < 0) { alert('Masukkan nominal tarif yang valid.'); return; }
+        try {
+            await DataService.simpanPengaturan('tarif_sampah', val);
+        } catch (err) {
+            alert(err.message + "\n\nLogin Admin dilakukan dari halaman Data Penduduk.");
+            return;
+        }
+        tarifSampah = val;
+        alert(`Tarif retribusi sampah berhasil disimpan: ${DataService.formatRupiah(val)} / KK.`);
+        renderTabelAdmin();
+        hitungStatistikSampah();
+    }
+
+    function gantiBulan() {
+        bulanTerpilih = document.getElementById('pilihBulan').value;
+        renderTabelAdmin();
+        hitungStatistikSampah();
+    }
+
+    function inisialisasiTabDusun() {
+        const container = document.getElementById('containerTabDusun');
+        container.innerHTML = '';
+        DAFTAR_DUSUN.forEach((d, idx) => {
+            const btn = document.createElement('button');
+            btn.className = `dusun-tab ${d === dusunTerpilih ? 'active' : ''}`;
+            btn.innerText = `Dusun ${d}`;
+            btn.onclick = () => {
+                document.querySelectorAll('.dusun-tab').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                dusunTerpilih = d;
+                document.getElementById('pencarianAdmin').value = '';
+                buatTabRT(dusunTerpilih);
+            };
+            container.appendChild(btn);
+        });
+        buatTabRT(dusunTerpilih);
+    }
+
+    function buatTabRT(dusun) {
+        const rtContainer = document.getElementById('containerTabRT');
+        rtContainer.innerHTML = '<span class="rt-label-admin">PILIH RT:</span>';
+
+        let listRT = new Set();
+        wargaGlobal.forEach(w => {
+            let d = String(w.dusun || '').trim().toUpperCase();
+            if (d === dusun) {
+                let rtVal = String(w.rt || '').trim();
+                if (rtVal && rtVal !== '-') {
+                    listRT.add(rtVal);
+                }
+            }
+        });
+
+        let sortedRT = Array.from(listRT).sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+        
+        const btnSemua = document.createElement('button');
+        btnSemua.className = 'rt-btn-admin active';
+        btnSemua.innerText = 'Semua RT';
+        btnSemua.onclick = () => {
+            document.querySelectorAll('.rt-btn-admin').forEach(b => b.classList.remove('active'));
+            btnSemua.classList.add('active');
+            rtTerpilih = 'SEMUA';
+            renderTabelAdmin();
+        };
+        rtContainer.appendChild(btnSemua);
+
+        sortedRT.forEach((rt) => {
+            let btnRt = document.createElement('button');
+            btnRt.className = 'rt-btn-admin';
+            btnRt.innerText = rt;
+            btnRt.onclick = () => {
+                document.querySelectorAll('.rt-btn-admin').forEach(b => b.classList.remove('active'));
+                btnRt.classList.add('active');
+                rtTerpilih = rt;
+                renderTabelAdmin();
+            };
+            rtContainer.appendChild(btnRt);
+        });
+
+        rtTerpilih = 'SEMUA';
+        renderTabelAdmin();
+    }
+
+    function renderTabelAdmin() {
+        const tbody = document.getElementById('tbodyAdminSampah');
+        tbody.innerHTML = '';
+        const keyword = document.getElementById('pencarianAdmin').value.toLowerCase().trim();
+        let tarifDefault = tarifSampah;
+
+        const dataFilter = wargaGlobal.filter(w => {
+            let dsn = String(w.dusun || '').trim().toUpperCase();
+            let r = String(w.rt || '').trim();
+            let nm = String(w.nama || '').toLowerCase();
+
+            let cocokDusun = (dsn === dusunTerpilih);
+            let cocokRt = (rtTerpilih === 'SEMUA') || (r === rtTerpilih);
+            let cocokNama = nm && nm !== '-' && nm.includes(keyword);
+
+            return cocokDusun && cocokRt && cocokNama;
+        });
+
+        document.getElementById('judulTabelAdmin').innerText = `Daftar Warga & Tagihan Sampah - Dusun ${dusunTerpilih} ${rtTerpilih !== 'SEMUA' ? '(' + rtTerpilih + ')' : ''}`;
+
+        if (dataFilter.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #525c73; padding: 25px;">Belum ada data warga terdaftar di Dusun ${dusunTerpilih}.</td></tr>`;
+            return;
+        }
+
+        barisTampil = dataFilter;
+        dataFilter.forEach((w, idx) => {
+            let nama = w.nama || '-';
+            let dusun = w.dusun || dusunTerpilih;
+
+            let found = cariTagihan(w);
+            let statusBayar = found ? found.status_pembayaran : 'Belum Lunas';
+            const boleh = Mask.boleh(w.dusun);
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td data-label="No">${(idx + 1).toString().padStart(2, '0')}</td>
+                <td data-label="Kepala Keluarga"><strong>${Mask.nama(nama, boleh)}</strong></td>
+                <td data-label="Dusun / RT">${Mask.esc(dusun)} (${Mask.esc(w.rt || 'RT 01')})</td>
+                <td data-label="Periode"><span class="badge badge-info">${bulanTerpilih}</span></td>
+                <td data-label="Nominal" style="font-weight: 700; color: var(--navy);">${DataService.formatRupiah(tarifDefault)}</td>
+                <td data-label="Status" style="text-align: center;">
+                    <button class="badge-status ${statusBayar === 'Lunas' ? 'st-lunas' : 'st-belum'}" ${boleh ? '' : 'disabled title="Login petugas untuk mengubah status"'} onclick="toggleStatusSampah(${idx}, this)">
+                        ${statusBayar === 'Lunas' ? '✓ Lunas' : '⏳ Belum Lunas'}
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function tampilkanTombolStatus(btn, status) {
+        btn.className = `badge-status ${status === 'Lunas' ? 'st-lunas' : 'st-belum'}`;
+        btn.innerText = status === 'Lunas' ? '✓ Lunas' : '⏳ Belum Lunas';
+    }
+
+    // Tampilan diubah LEBIH DULU (instan), penyimpanan ke server berjalan di latar belakang.
+    // Jika gagal, tampilan dikembalikan seperti semula.
+    async function toggleStatusSampah(idx, btn) {
+        const w = barisTampil[idx];
+        if (!w || btn.dataset.busy) return;
+
+        let found = cariTagihan(w);
+        const statusKini = found ? found.status_pembayaran : 'Belum Lunas';
+        const statusBaru = statusKini === 'Lunas' ? 'Belum Lunas' : 'Lunas';
+        const salinan = found ? { ...found } : null;
+
+        btn.dataset.busy = '1';
+        btn.style.opacity = '0.65';
+        tampilkanTombolStatus(btn, statusBaru);
+
+        if (found) {
+            found.status_pembayaran = statusBaru;
+        } else {
+            found = { nama_warga: w.nama, dusun: w.dusun, rt: w.rt, bulan: bulanTerpilih, status_pembayaran: statusBaru };
+            sampahCloudData.push(found);
+        }
+        hitungStatistikSampah();
+
+        try {
+            const row = await DataService.simpanStatusSampah({
+                nama_warga: w.nama, dusun: w.dusun, rt: w.rt,
+                bulan: bulanTerpilih, status_pembayaran: statusBaru
+            }, found.id);
+            if (row && row.id) {
+                found.id = row.id;
+            } else if (!found.id) {
+                // server tidak mengembalikan id: muat ulang diam-diam agar klik berikutnya tidak membuat data ganda
+                DataService.getSampah().then(d => { sampahCloudData = d; });
+            }
+        } catch (err) {
+            // kembalikan seperti semula
+            if (salinan) found.status_pembayaran = salinan.status_pembayaran;
+            else sampahCloudData.splice(sampahCloudData.indexOf(found), 1);
+            tampilkanTombolStatus(btn, statusKini);
+            hitungStatistikSampah();
+            alert(err.message + "\n\nLogin petugas dilakukan dari halaman Data Penduduk.");
+        } finally {
+            delete btn.dataset.busy;
+            btn.style.opacity = '';
+        }
+    }
+
+    function hitungStatistikSampah() {
+        let totalKK = wargaGlobal.length;
+        let lunas = 0;
+        let belum = 0;
+        let tarifDefault = tarifSampah;
+
+        wargaGlobal.forEach(w => {
+            let found = cariTagihan(w);
+            let st = found ? found.status_pembayaran : 'Belum Lunas';
+            if (st === 'Lunas') lunas++;
+            else belum++;
+        });
+
+        document.getElementById('statTotalKK').innerText = `${totalKK} KK`;
+        document.getElementById('statSampahLunas').innerText = `${lunas} KK`;
+        document.getElementById('statSampahBelum').innerText = `${belum} KK`;
+        document.getElementById('statTotalKasSampah').innerText = DataService.formatRupiah(lunas * tarifDefault);
+    }
+
+    function filterAdminSampah() {
+        renderTabelAdmin();
+    }
+
+    function exportCSVSampah() {
+        let tarifDefault = tarifSampah;
+        let csv = `No,Nama KK,Dusun,RT,Bulan,Nominal,Status Pembayaran\n`;
+        wargaGlobal.forEach((w, i) => {
+            let found = cariTagihan(w);
+            let st = found ? found.status_pembayaran : 'Belum Lunas';
+            csv += `"${i+1}","${Mask.nama(w.nama, Mask.boleh(w.dusun))}","${w.dusun}","${w.rt}","${bulanTerpilih}","${tarifDefault}","${st}"\n`;
+        });
+
+        let blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        let url = URL.createObjectURL(blob);
+        let link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", `Tagihan_Sampah_${bulanTerpilih}_Desa_Gondang_Winangun.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beranda — Sistem Informasi & Data Penduduk Desa Gondang Winangun</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Pustaka JavaScript Supabase & DataService -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data-service.js"></script>
+    <style>
+        .stats-hero-banner {
+            max-width: 1180px;
+            margin: -45px auto 40px auto;
+            padding: 0 32px;
+            position: relative;
+            z-index: 10;
+        }
+        .stats-hero-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+        .stat-hero-card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 22px 24px;
+            box-shadow: 0 12px 32px -8px rgba(18, 35, 63, 0.12);
+            border: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .stat-hero-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 16px 36px -10px rgba(18, 35, 63, 0.2);
+        }
+        .stat-hero-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+        .stat-hero-num {
+            font-family: var(--font-display);
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--navy);
+            line-height: 1.1;
+        }
+        .stat-hero-lbl {
+            font-size: 12.5px;
+            color: #5f6368;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-top: 4px;
+        }
+        .search-hero-box {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            padding: 8px 12px 8px 20px;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            max-width: 520px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            margin-top: 20px;
+        }
+        .search-hero-input {
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 14.5px;
+            flex-grow: 1;
+            color: var(--navy);
+        }
+        .search-hero-btn {
+            background: var(--navy);
+            color: #ffffff;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 50px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 13.5px;
+            transition: background 0.2s;
+        }
+        .search-hero-btn:hover {
+            background: var(--blue);
+        }
+        /* ===== HERO (dirapikan) — menimpa tumpukan aturan lama di style.css ===== */
+        .hero .hero-media {
+            height: auto !important;
+            min-height: 560px;
+            padding: 64px 0 112px !important;
+            display: flex;
+            align-items: center !important;
+            justify-content: flex-start !important;
+        }
+        /* Scrim gelap di sisi kiri tempat teks berada, foto tetap terlihat di kanan */
+        .hero-media .scrim {
+            background:
+                linear-gradient(90deg, rgba(11,20,37,0.88) 0%, rgba(11,20,37,0.70) 42%, rgba(11,20,37,0.22) 100%),
+                linear-gradient(0deg, rgba(11,20,37,0.45) 0%, rgba(11,20,37,0) 35%) !important;
+        }
+        /* Sejajar dengan logo & menu di header (1180px, padding 32px) */
+        .hero .hero-content {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 0 32px !important;
+        }
+        .hero .hero-content > * { max-width: 600px; }
+        .hero .hero-content .eyebrow {
+            font-size: 11.5px;
+            margin-bottom: 4px;
+        }
+        .hero .hero-content h1 {
+            font-size: clamp(30px, 4.2vw, 50px);
+            line-height: 1.12;
+            margin: 14px 0 16px;
+            text-shadow: 0 2px 14px rgba(0,0,0,0.55);
+        }
+        .hero .hero-content p {
+            color: #e8eef9 !important;
+            font-size: 15.5px;
+            line-height: 1.65;
+            margin-bottom: 0;
+            text-shadow: 0 1px 8px rgba(0,0,0,0.6);
+        }
+        .search-hero-box { max-width: 560px; width: 100%; margin-top: 26px; }
+        .search-hero-input { min-width: 0; }
+        .search-hero-btn { white-space: nowrap; flex-shrink: 0; }
+        .hero .hero-actions { margin-top: 18px !important; }
+
+        /* ===== KARTU STATISTIK: tidak lagi menimpa tombol & kotak cari ===== */
+        .stats-hero-banner { margin: -56px auto 48px auto; }
+        .stats-hero-grid { grid-template-columns: repeat(3, 1fr); }
+        .stat-hero-card > div:last-child { min-width: 0; }
+        .stat-hero-lbl { line-height: 1.3; }
+
+        @media (max-width: 900px) {
+            .stats-hero-grid { grid-template-columns: 1fr; gap: 12px; }
+            .stats-hero-banner { margin-top: -48px; }
+        }
+        @media (max-width: 640px) {
+            .hero .hero-media { min-height: 0; padding: 40px 0 88px !important; }
+            .hero .hero-content { padding: 0 20px !important; }
+            .hero-media .scrim { background: linear-gradient(180deg, rgba(11,20,37,0.82) 0%, rgba(11,20,37,0.7) 100%) !important; }
+            .search-hero-box { padding: 6px 6px 6px 14px; }
+            .search-hero-btn { padding: 10px 16px; }
+            .hero .hero-actions a { flex: 1 1 100%; justify-content: center; }
+            .stats-hero-banner { padding: 0 20px; }
+        }
+
+        .dusun-chip {
+            position: relative;
+            overflow: hidden;
+        }
+        .dusun-count-badge {
+            font-size: 11px;
+            color: #525c73;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <nav>
+        <!-- Logo -->
+        <a href="index.html" class="logo">
+            <img src="logo-ngadirejo.jpg" alt="Logo Desa" class="logo-gambar">
+            <span>GOWIN<small>Data &amp; Profil Desa Gondang Winangun</small></span>
+        </a>
+
+        <!-- Tombol Hamburger (Hanya muncul di HP) -->
+        <button class="hamburger-btn" id="hamburgerBtn" aria-label="Menu Utama">☰</button>
+
+        <!-- Daftar Menu -->
+        <div class="nav-links" id="navMenu">
+            <a href="index.html" class="active">Beranda</a>
+            <a href="#dusun">Data Kependudukan</a>
+            <a href="rekap_penduduk.html">Rekapitulasi Desa</a>
+            <a href="profil.html">Profil Desa</a>
+            <a href="sampah.html">Iuran Sampah</a>
+            <a href="admin.html" style="color: var(--gold); font-weight: 700;">Admin Panel</a>
+        </div>
+    </nav>
+</header>
+
+<section class="hero" id="beranda">
+    <div class="hero-media">
+        <div class="scrim"></div>
+        <div class="hero-content">
+            <div class="eyebrow">KECAMATAN NGADIREJO, KABUPATEN TEMANGGUNG</div>
+            <h1>Sistem Informasi &amp; Data Penduduk Desa Gondang Winangun</h1>
+            <p>Satu pintu untuk data kependudukan, transparansi bantuan sosial, status kepemilikan rumah, pendidikan, hingga iuran sampah warga di sembilan dusun.</p>
+
+
+            <div class="hero-actions" style="margin-top: 25px; display: flex; gap: 14px; flex-wrap: wrap;">
+                <a href="#dusun" style="display: inline-flex; align-items: center; gap: 8px; background-color: #ffffff; color: var(--navy); padding: 12px 26px; border-radius: 50px; font-weight: 700; text-decoration: none; font-size: 14.5px; box-shadow: 0 8px 20px rgba(0,0,0,0.2); transition: transform 0.2s;">
+                    Pilih Dusun Warga &darr;
+                </a>
+                <a href="rekap_penduduk.html" style="display: inline-flex; align-items: center; gap: 8px; background-color: rgba(255,255,255,0.18); color: #ffffff; border: 1.5px solid rgba(255,255,255,0.6); padding: 12px 24px; border-radius: 50px; font-weight: 600; text-decoration: none; font-size: 14.5px; backdrop-filter: blur(5px);">
+                    📊 Rekapitulasi Lengkap
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- KARTU STATISTIK LIVE DESA -->
+<div class="stats-hero-banner">
+    <div class="stats-hero-grid">
+        <div class="stat-hero-card">
+            <div class="stat-hero-icon" style="background: #e8f0fe; color: #1a73e8;">👨‍👩‍👧‍👦</div>
+            <div>
+                <div class="stat-hero-num" id="statHeroKK">0</div>
+                <div class="stat-hero-lbl">Kepala Keluarga</div>
+            </div>
+        </div>
+        <div class="stat-hero-card">
+            <div class="stat-hero-icon" style="background: #e6f4ea; color: #137333;">👥</div>
+            <div>
+                <div class="stat-hero-num" id="statHeroJiwa">0</div>
+                <div class="stat-hero-lbl">Total Jiwa Terdata</div>
+            </div>
+        </div>
+        <div class="stat-hero-card">
+            <div class="stat-hero-icon" style="background: #fef7e0; color: #b06000;">🏘️</div>
+            <div>
+                <div class="stat-hero-num">9</div>
+                <div class="stat-hero-lbl">Wilayah Dusun</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BAGIAN DUSUN (9 DUSUN RESMI) -->
+<section class="section dusun-section" id="dusun" style="padding-top: 40px;">
+    <div class="wrap" id="rekapitulasi"> 
+        <div class="section-head" style="margin-bottom: 35px;">
+            <div class="eyebrow">DATA KEPENDUDUKAN WARGA</div>
+            <h2>Pilih Dusun Wilayah Anda</h2>
+            <p>Pilih salah satu dari 9 dusun di bawah ini untuk melihat daftar lengkap Kepala Keluarga, kondisi rumah, status bantuan sosial, dan detail per RT.</p>
+        </div>
+
+        <div class="dusun-grid" id="gridDusunHome">
+            <div class="dusun-chip" onclick="pilihDusun('Gandu')" style="cursor:pointer;"><div class="d-num">01</div><div class="d-name">Gandu</div><div class="dusun-count-badge" id="count-GANDU">- KK</div></div>
+            <div class="dusun-chip" onclick="pilihDusun('Carikan')" style="cursor:pointer;"><div class="d-num">02</div><div class="d-name">Carikan</div><div class="dusun-count-badge" id="count-CARIKAN">- KK</div></div>
+            <div class="dusun-chip" onclick="pilihDusun('Klurak')" style="cursor:pointer;"><div class="d-num">03</div><div class="d-name">Klurak</div><div class="dusun-count-badge" id="count-KLURAK">- KK</div></div>
+            <div class="dusun-chip" onclick="pilihDusun('Gamblok')" style="cursor:pointer;"><div class="d-num">04</div><div class="d-name">Gamblok</div><div class="dusun-count-badge" id="count-GAMBLOK">- KK</div></div>
+            <div class="dusun-chip" onclick="pilihDusun('Kejawan')" style="cursor:pointer;"><div class="d-num">05</div><div class="d-name">Kejawan</div><div class="dusun-count-badge" id="count-KEJAWAN">- KK</div></div>
+            <div class="dusun-chip" onclick="pilihDusun('Pancas')" style="cursor:pointer;"><div class="d-num">06</div><div class="d-name">Pancas</div><div class="dusun-count-badge" id="count-PANCAS">- KK</div></div>
+            <div class="dusun-chip" onclick="pilihDusun('Kedawung')" style="cursor:pointer;"><div class="d-num">07</div><div class="d-name">Kedawung</div><div class="dusun-count-badge" id="count-KEDAWUNG">- KK</div></div>
+            <div class="dusun-chip" onclick="pilihDusun('Kaligalang')" style="cursor:pointer;"><div class="d-num">08</div><div class="d-name">Kaligalang</div><div class="dusun-count-badge" id="count-KALIGALANG">- KK</div></div>
+            <div class="dusun-chip" onclick="pilihDusun('Karangrejo')" style="cursor:pointer;"><div class="d-num">09</div><div class="d-name">Karangrejo</div><div class="dusun-count-badge" id="count-KARANGREJO">- KK</div></div>
+        </div>
+    </div>
+</section>
+
+<!-- Kategori Data Warga Lengkap -->
+<section class="section" id="data">
+    <div class="wrap">
+        <div class="section-head">
+            <div class="eyebrow">REKAPITULASI &amp; LAYANAN PUBLIK</div>
+            <h2>Modul Layanan &amp; Kategori Data Warga</h2>
+            <p>Pilih modul data kependudukan atau layanan iuran desa yang ingin Anda periksa atau verifikasi.</p>
+        </div>
+        <div class="data-grid">
+            <div class="data-card" style="cursor: pointer;" onclick="window.location.href='penduduk.html'">
+                <div class="data-icon"><span style="font-size: 20px;">👥</span></div>
+                <h3>Data Penduduk</h3>
+                <p>Data induk Kepala Keluarga, NIK, jumlah jiwa, serta komposisi keluarga per RT dan dusun.</p>
+                <a href="penduduk.html" class="data-link">Buka Data Penduduk &rarr;</a>
+            </div>
+
+            <div class="data-card" style="cursor: pointer;" onclick="window.location.href='kelahiran.html'">
+                <div class="data-icon"><span style="font-size: 20px;">👶</span></div>
+                <h3>Data Kelahiran</h3>
+                <p>Pencatatan kelahiran bayi warga desa, status kepemilikan akta lahir, dan pemantauan gizi/balita.</p>
+                <a href="kelahiran.html" class="data-link">Lihat Rekap Kelahiran &rarr;</a>
+            </div>
+
+            <div class="data-card" style="cursor: pointer;" onclick="window.location.href='kematian.html'">
+                <div class="data-icon"><span style="font-size: 20px;">🕊️</span></div>
+                <h3>Data Kematian</h3>
+                <p>Pencatatan data warga wafat, penyebab, usia, dan pembaruan akta kematian resmi desa.</p>
+                <a href="kematian.html" class="data-link">Lihat Rekap Kematian &rarr;</a>
+            </div>
+
+            <div class="data-card" style="cursor: pointer;" onclick="window.location.href='kemiskinan.html'">
+                <div class="data-icon"><span style="font-size: 20px;">📉</span></div>
+                <h3>Data Kemiskinan (Desil)</h3>
+                <p>Klasifikasi tingkat kesejahteraan warga Desil 1 sampai Desil 10, dengan Desil 1–4 sebagai sasaran prioritas bantuan.</p>
+                <a href="kemiskinan.html" class="data-link">Lihat Klasifikasi Desil &rarr;</a>
+            </div>
+
+            <div class="data-card" style="cursor: pointer;" onclick="window.location.href='pendidikan.html'">
+                <div class="data-icon"><span style="font-size: 20px;">🎓</span></div>
+                <h3>Data Pendidikan</h3>
+                <p>Rekapitulasi jenjang pendidikan warga dari tingkat PAUD, SD, SMP, SMA hingga perguruan tinggi.</p>
+                <a href="pendidikan.html" class="data-link">Lihat Status Pendidikan &rarr;</a>
+            </div>
+
+            <div class="data-card" style="cursor: pointer;" onclick="window.location.href='rumah.html'">
+                <div class="data-icon"><span style="font-size: 20px;">🏡</span></div>
+                <h3>Kepemilikan &amp; Kondisi Rumah</h3>
+                <p>Status kepemilikan, jenis atap, dinding, lantai, serta evaluasi Rumah Layak Huni (RLH / RTLH).</p>
+                <a href="rumah.html" class="data-link">Lihat Data Kondisi Rumah &rarr;</a>
+            </div>
+
+            <div class="data-card" style="cursor: pointer;" onclick="window.location.href='bantuan.html'">
+                <div class="data-icon"><span style="font-size: 20px;">🤝</span></div>
+                <h3>Bantuan Sosial (Bansos)</h3>
+                <p>Daftar warga penerima program PKH, BLT Dana Desa, BPNT Sembako, KIS, dan beras cadangan pangan.</p>
+                <a href="bantuan.html" class="data-link">Lihat Penerima Bantuan &rarr;</a>
+            </div>
+
+            <div class="data-card" style="cursor: pointer; border: 1.5px solid #28a745;" onclick="window.location.href='sampah.html'">
+                <div class="data-icon" style="background: #28a745;"><span style="font-size: 20px;">♻️</span></div>
+                <h3 style="color: #218838;">Tagihan Iuran Sampah</h3>
+                <p>Pengecekan iuran pengelolaan dan penarikan sampah rumah tangga bulanan warga.</p>
+                <span class="data-link" style="color: #28a745;">Cek Iuran Sampah &rarr;</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FOOTER RESMI PEMERINTAH DESA -->
+<footer style="margin-top: 0px; background-color: var(--navy); color: #ffffff; padding: 50px 0 20px 0; border-top: 4px solid var(--gold);">
+    <div class="wrap" style="max-width: 1180px; margin: 0 auto; padding: 0 20px;">
+        <div class="footer-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 30px; margin-bottom: 40px;">
+            
+            <!-- Kolom 1: Info Desa -->
+            <div>
+                <a href="#" class="logo" style="display: flex; align-items: center; gap: 12px; text-decoration: none; margin-bottom: 14px;">
+                    <img src="logo-ngadirejo.jpg" alt="Logo Desa" class="logo-gambar" style="width: 42px; height: 42px; object-fit: contain;">
+                    <span style="color: #ffffff; font-family: var(--font-display); font-size: 16px; font-weight: 700;">Desa Gondang Winangun<small style="display: block; font-size: 11px; color: var(--gold); font-weight: normal;">Kecamatan Ngadirejo, Kabupaten Temanggung</small></span>
+                </a>
+                <p style="font-size: 13.5px; color: rgba(255,255,255,0.8); line-height: 1.6; margin-top: 14px;">
+                    Sistem informasi kependudukan dan layanan publik terpadu Desa Gondang Winangun. Dikembangkan untuk transparansi dan kemudahan akses data kependudukan.
+                </p>
+            </div>
+            
+            <!-- Kolom 2: Data Desa -->
+            <div>
+                <h4 style="color: var(--gold); font-size: 13px; font-family: var(--font-display); letter-spacing: 0.05em; margin-bottom: 16px; text-transform: uppercase;">Modul Kependudukan</h4>
+                <ul style="list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <li><a href="penduduk.html" style="color: rgba(255,255,255,0.85); text-decoration: none; font-size: 13px;">Data Penduduk</a></li>
+                    <li><a href="kelahiran.html" style="color: rgba(255,255,255,0.85); text-decoration: none; font-size: 13px;">Kelahiran</a></li>
+                    <li><a href="kematian.html" style="color: rgba(255,255,255,0.85); text-decoration: none; font-size: 13px;">Kematian</a></li>
+                    <li><a href="kemiskinan.html" style="color: rgba(255,255,255,0.85); text-decoration: none; font-size: 13px;">Kemiskinan</a></li>
+                    <li><a href="pendidikan.html" style="color: rgba(255,255,255,0.85); text-decoration: none; font-size: 13px;">Pendidikan</a></li>
+                    <li><a href="rumah.html" style="color: rgba(255,255,255,0.85); text-decoration: none; font-size: 13px;">Kondisi Rumah</a></li>
+                    <li><a href="bantuan.html" style="color: rgba(255,255,255,0.85); text-decoration: none; font-size: 13px;">Bantuan Sosial</a></li>
+                    <li><a href="sampah.html" style="color: rgba(255,255,255,0.85); text-decoration: none; font-size: 13px;">Iuran Sampah</a></li>
+                    <li><a href="rekap_penduduk.html" style="color: rgba(255,255,255,0.85); text-decoration: none; font-size: 13px;">Rekap Dusun</a></li>
+                </ul>
+            </div>
+
+            <!-- Kolom 3: Kontak Desa Resmi -->
+            <div>
+                <h4 style="color: var(--gold); font-size: 13px; font-family: var(--font-display); letter-spacing: 0.05em; margin-bottom: 16px; text-transform: uppercase;">Hubungi Kantor Desa</h4>
+                <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.85);">
+                    <li style="line-height: 1.5;"><strong style="color: #fff;">Alamat:</strong><br>Jl. Ngadirejo - Nglarug km 1, Desa Gondang Winangun, Kec. Ngadirejo, Kab. Temanggung, Jawa Tengah 56255</li>
+                    <li><strong style="color: #fff;">WhatsApp Layanan:</strong><br><a href="https://wa.me/62895622386548" target="_blank" style="color: #4ade80; text-decoration: none;">0895-6223-86548</a></li>
+                    <li><strong style="color: #fff;">Email:</strong><br><a href="mailto:pemdesgondangwinangun@gmail.com" style="color: rgba(255,255,255,0.85); text-decoration: none;">pemdesgondangwinangun@gmail.com</a></li>
+                </ul>
+            </div>
+
+            <!-- Kolom 4: Tautan Pintas -->
+            <div>
+                <h4 style="color: var(--gold); font-size: 13px; font-family: var(--font-display); letter-spacing: 0.05em; margin-bottom: 16px; text-transform: uppercase;">Tautan Pintas</h4>
+                <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px;">
+                    <li><a href="profil.html" style="color: rgba(255,255,255,0.85); text-decoration: none; font-size: 13px;">Profil &amp; Visi Misi Desa</a></li>
+                    <li><a href="rekap_penduduk.html" style="color: rgba(255,255,255,0.85); text-decoration: none; font-size: 13px;">Rekapitulasi Kependudukan</a></li>
+                    <li><a href="admin.html" style="color: var(--gold); text-decoration: none; font-size: 13px; font-weight: 700;">Panel Kontrol Admin Desa &rarr;</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="footer-bottom" style="border-top: 1px solid rgba(255,255,255,0.15); padding-top: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.7);">
+            <span>&copy; 2026 Pemerintah Desa Gondang Winangun, Kec. Ngadirejo.</span>
+            <span>Sistem Kependudukan Desa v2.0 &bull; Terpadu &amp; Mutakhir</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+    function pilihDusun(namaDusun) { 
+        window.location.href = `penduduk.html?dusun=${encodeURIComponent(namaDusun)}`; 
+    }
+
+    function cariWargaCepat() {
+        const query = document.getElementById('quickSearchInput').value.trim();
+        if (query) {
+            window.location.href = `penduduk.html?cari=${encodeURIComponent(query)}`;
+        }
+    }
+
+    // Hamburger Menu Mobile
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    const navMenu = document.getElementById('navMenu');
+    if (hamburgerBtn && navMenu) {
+        hamburgerBtn.addEventListener('click', () => {
+            navMenu.classList.toggle('tampil-menu');
+        });
+        navMenu.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => navMenu.classList.remove('tampil-menu'));
+        });
+    }
+
+    // Muat Statistik Nyata menggunakan DataService
+    async function muatStatistikBeranda() {
+        try {
+            const dataWarga = await DataService.getPenduduk();
+
+            let totalKK = dataWarga.length;
+            let totalJiwa = 0;
+            let countDusun = {};
+
+            DAFTAR_DUSUN.forEach(d => countDusun[d] = 0);
+
+            dataWarga.forEach(w => {
+                let d = (w.dusun || '').trim().toUpperCase();
+                let jiwa = parseInt(w.jumlah_jiwa) || 1;
+                totalJiwa += jiwa;
+                if (countDusun[d] !== undefined) {
+                    countDusun[d]++;
+                } else {
+                    countDusun[d] = 1;
+                }
+            });
+
+            // Update Counter di Kartu Hero
+            document.getElementById('statHeroKK').innerText = totalKK;
+            document.getElementById('statHeroJiwa').innerText = totalJiwa;
+
+            // Update Badge Jumlah KK per Dusun di Grid Dusun
+            DAFTAR_DUSUN.forEach(d => {
+                const el = document.getElementById(`count-${d}`);
+                if (el) {
+                    el.innerText = `${countDusun[d] || 0} KK`;
+                }
+            });
+        } catch (e) {
+            console.warn("Gagal memuat statistik beranda:", e);
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        muatStatistikBeranda();
+    });
+</script>
+
+</body>
+</html>

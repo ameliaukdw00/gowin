@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Kematian — Desa Gondang Winangun</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="print.css" media="print">
+    <!-- Pustaka JavaScript Supabase & DataService -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data-service.js"></script>
+    <style>
+        .detail-container { max-width: 1180px; margin: 30px auto 60px auto; padding: 0 20px; }
+        .table-box { background: #ffffff; border: 1.5px solid var(--line); border-radius: 18px; padding: 25px; box-shadow: 0 10px 30px -15px rgba(18, 35, 63, 0.08); overflow-x: auto; }
+        
+        .top-action-row { display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; margin-bottom: 25px; }
+        .filter-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        
+        .search-box { padding: 9px 16px; border: 1.5px solid var(--line); border-radius: 8px; font-size: 13.5px; outline: none; width: 220px; transition: border-color 0.2s; }
+        .search-box:focus { border-color: var(--blue); }
+
+        .print-btn { padding: 9px 16px; background: #28a745; color: #ffffff; border: none; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .print-btn:hover { background: #218838; }
+
+        .tambah-btn { padding: 9px 16px; background: var(--blue); color: #ffffff; border: none; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: none; align-items: center; gap: 6px; }
+        .tambah-btn:hover { filter: brightness(0.9); }
+
+        .login-admin-btn { padding: 9px 16px; background: var(--gold); color: var(--navy); border: none; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .logout-admin-btn { padding: 9px 16px; background: #dc3545; color: #ffffff; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; display: none; align-items: center; gap: 6px; }
+
+        table.data-table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 10px; }
+        table.data-table th { background-color: var(--navy); color: #ffffff; padding: 12px 14px; font-size: 13.5px; font-family: var(--font-display); }
+        table.data-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; color: var(--ink); vertical-align: middle; }
+        table.data-table tr:hover { background-color: #f8f9fc; }
+        
+        .btn-edit { background: #eef2f7; color: var(--blue); padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; border: none; cursor: pointer; display: none; }
+        .btn-edit:hover { background: var(--blue); color: #fff; }
+        .btn-hapus { background: #fdecea; color: #c0392b; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; border: none; cursor: pointer; margin-left: 6px; }
+        .btn-hapus:hover { background: #dc3545; color: #fff; }
+        @media print { #kolomAksi, #tabelDataKematian td:last-child { display: none !important; } }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.6); z-index: 10000; justify-content: center; align-items: center; backdrop-filter: blur(3px); }
+        .modal-content { background: #ffffff; padding: 25px 30px; border-radius: 16px; max-width: 500px; width: 95%; text-align: left; position: relative; max-height: 90vh; overflow-y: auto; }
+        .close-btn { position: absolute; top: 15px; right: 20px; background: none; border: none; font-size: 22px; font-weight: bold; cursor: pointer; color: #525c73; }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 12.5px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
+        .form-control { width: 100%; padding: 10px; border: 1.5px solid var(--line); border-radius: 8px; font-size: 13px; box-sizing: border-box; outline: none; background: #fff; }
+        .form-control:focus { border-color: var(--blue); }
+
+        .password-wrapper { position: relative; display: flex; align-items: center; margin-bottom: 12px; }
+        .password-wrapper .form-control { padding-right: 45px; text-align: left !important; }
+        .toggle-password { position: absolute; right: 12px; background: none; border: none; cursor: pointer; font-size: 16px; color: #525c73; }
+
+        .btn-action { width: 100%; background: #28a745; color: #fff; border: none; padding: 12px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+        .btn-action:hover { filter: brightness(0.9); }
+    </style>
+</head>
+<body style="background-color: #f4f6f9;">
+
+<!-- KOP SURAT PRINT RESMI -->
+<div class="print-letterhead">
+    <img src="logo-kop.png" class="kop-logo" alt="Lambang Kabupaten Temanggung">
+    <div class="kop-teks">
+    <h3>PEMERINTAH KABUPATEN TEMANGGUNG</h3>
+    <h3>KECAMATAN NGADIREJO</h3>
+    <h2>PEMERINTAH DESA GONDANG WINANGUN</h2>
+    <p>Alamat: Jl. Ngadirejo - Nglarug km 1, Desa Gondang Winangun, Kode Pos 56255</p>
+    <p><strong>BUKU PENCATATAN KEMATIAN RESMI WARGA DESA</strong></p>
+    <hr style="border: 1px solid #000; margin-top: 8px;">
+</div>
+</div>
+<!-- MODAL LOGIN ADMIN -->
+<div id="modalLoginAdmin" class="modal-overlay">
+    <div class="modal-content" style="max-width: 380px; text-align: center;">
+        <button class="close-btn" onclick="tutupLoginModal()">&times;</button>
+        <h3 style="font-family: var(--font-display); color: var(--navy); margin-bottom: 8px;">Otorisasi Admin Desa</h3>
+        <p style="font-size: 13px; color: #525c73; margin-bottom: 15px;">Masukkan password Admin untuk mengelola rekapitulasi data kematian desa.</p>
+        
+        <div class="password-wrapper">
+            <input type="password" id="inputPasswordAdmin" class="form-control" placeholder="Masukkan password Admin...">
+            <button type="button" class="toggle-password" onclick="togglePasswordVisibility()" title="Lihat/Sembunyikan Password">👁️</button>
+        </div>
+
+        <button class="btn-action" onclick="verifikasiPasswordAdmin()">Masuk &amp; Aktifkan Edit</button>
+        <div id="pesanGagal" style="margin-top: 10px; font-size: 13px; color: #dc3545; display: none; font-weight: 600;"></div>
+    </div>
+</div>
+
+<!-- MODAL FORM TAMBAH / EDIT KEMATIAN -->
+<div id="modalFormKematian" class="modal-overlay" onclick="tutupFormModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <button class="close-btn" onclick="tutupFormModalBtn()">&times;</button>
+        <h3 id="modalTitleForm" style="font-family: var(--font-display); color: var(--navy); margin-bottom: 15px;">+ Tambah Data Kematian</h3>
+        
+        <div class="form-group">
+            <label>Nama Almarhum / Almarhumah *</label>
+            <input type="text" id="formNama" class="form-control" onchange="if(modeForm==='tambah' && !document.getElementById('formKK').value) isiPilihanKK()" placeholder="Contoh: Budi Santoso">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group">
+                <label>Tanggal Wafat *</label>
+                <input type="date" id="formTanggal" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Usia (Tahun)</label>
+                <input type="number" id="formUsia" class="form-control" placeholder="Contoh: 65">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Sebab / Keterangan Kematian</label>
+            <input type="text" id="formSebab" class="form-control" placeholder="Contoh: Sakit Tua / Usia Lanjut">
+        </div>
+
+        <div class="form-group">
+            <label>Asal Dusun *</label>
+            <select id="formDusun" class="form-control" style="font-weight: 600;" onchange="if(modeForm==='tambah') isiPilihanKK()"></select>
+        </div>
+
+        <div class="form-group" id="grupKK">
+            <label>Anggota Kartu Keluarga (KK) *</label>
+            <select id="formKK" class="form-control"></select>
+            <small style="color:#525c73; font-size:12px;">Pilih KK almarhum agar jumlah penduduk otomatis berkurang 1 jiwa.</small>
+        </div>
+
+        <button class="btn-action" id="btnSimpanForm" onclick="simpanDataKematian()">Simpan Data</button>
+    </div>
+</div>
+
+<header>
+    <nav>
+        <a href="index.html" class="logo">
+            <img src="logo-ngadirejo.jpg" alt="Logo Desa" class="logo-gambar">
+            <span>GOWIN<small>Pencatatan Kematian Warga</small></span>
+        </a>
+        <div class="nav-links">
+            <a href="index.html" style="color: var(--blue); font-weight: 600;">&larr; Kembali ke Beranda</a>
+            <a href="penduduk.html">Data Penduduk</a>
+            <a href="admin.html" style="color: var(--gold); font-weight: 700;">Admin</a>
+        </div>
+    </nav>
+</header>
+
+<div class="detail-container">
+    
+    <div class="tombol-kembali-hp" style="margin-top: 15px; margin-bottom: 15px;">
+        <a href="index.html" style="display: inline-block; color: #2b5c92; text-decoration: none; font-size: 14px; font-weight: 700; background: #ffffff; padding: 8px 14px; border-radius: 8px; border: 1px solid #dcdfe6;">
+            &larr; Kembali ke Beranda
+        </a>
+    </div>
+
+    <div class="section-head" style="margin-bottom: 25px;">
+        <div class="eyebrow" style="color: var(--blue);">KATEGORI: KEMATIAN WARGA</div>
+        <h2 style="font-family: var(--font-display); font-size: 32px; color: var(--navy); margin-bottom: 8px;">Buku Pencatatan Kematian Warga</h2>
+        <p style="color: #525c73; font-size: 15px;">Rekapitulasi pelaporan warga yang meninggal dunia di Desa Gondang Winangun untuk pembaruan data kependudukan dan penerbitan akta kematian.</p>
+    </div>
+
+    <!-- Ringkasan Statistik -->
+    <div class="summary-grid-v2">
+        <div class="stat-card-v2">
+            <div class="stat-icon red">🕊️</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statTotalWafat">0</div>
+                <div class="stat-title">Total Wafat Terlapor</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon blue">📊</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statRataUsia">0 Th</div>
+                <div class="stat-title">Rata-rata Usia Wafat</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon gold">📜</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statAktaKematian">0 Akta</div>
+                <div class="stat-title">Akta Kematian Selesai</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon green">🏘️</div>
+            <div class="stat-info">
+                <div class="stat-num">9 Dusun</div>
+                <div class="stat-title">Cakupan Wilayah</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="top-action-row">
+        <div class="filter-row">
+            <span style="font-size: 13px; font-weight: 600; color: var(--navy);">Filter Dusun:</span>
+            <select id="filterDusunView" class="search-box" onchange="renderTabel()" style="width: auto; cursor: pointer; font-weight: 600;">
+                <option value="SEMUA">Semua Dusun</option>
+            </select>
+            <input type="text" id="searchInput" class="search-box" placeholder="Cari nama almarhum..." onkeyup="renderTabel()">
+        </div>
+        
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button class="print-btn" onclick="window.print()">🖨️ Cetak / PDF</button>
+            <button id="btnTambahData" class="tambah-btn" onclick="bukaFormTambah()">+ Tambah Data</button>
+            <button id="btnLogin" class="login-admin-btn" onclick="bukaLoginModal()">🔒 Login Admin</button>
+            <button id="btnLogout" class="logout-admin-btn" onclick="logoutAdmin()">🔓 Logout</button>
+        </div>
+    </div>
+
+    <div class="table-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 style="font-family: var(--font-display); font-size: 19px; color: var(--navy); margin: 0;">Daftar Register Kematian Warga</h3>
+            <span id="labelJumlahKematian" style="font-size: 13px; color: #525c73; font-weight: 600;">Menampilkan 0 data</span>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">No</th>
+                    <th>Nama Almarhum / Almarhumah</th>
+                    <th>Tanggal Wafat</th>
+                    <th>Usia</th>
+                    <th>Sebab / Keterangan</th>
+                    <th>Asal Dusun</th>
+                    <th id="kolomAksi" style="text-align: right; width: 170px; display: none;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="tabelDataKematian">
+                <tr><td colspan="7" style="text-align:center; color:#525c73; font-style:italic; padding: 25px;">Memuat data kematian...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- FOOTER -->
+<footer style="margin-top: 40px; background-color: var(--navy); color: #ffffff; padding: 40px 0 20px 0; border-top: 4px solid var(--gold);">
+    <div class="wrap" style="max-width: 1180px; margin: 0 auto; padding: 0 20px;">
+        <div class="footer-bottom" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.7);">
+            <span>&copy; 2026 Pemerintah Desa Gondang Winangun</span>
+            <span>Buku Register Kematian Resmi Desa</span>
+        </div>
+    </div>
+</footer>
+  
+<script>
+    let semuaDataKematian = [];
+    let modeForm = 'tambah';
+    let idEditAktif = null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        isiOpsiDusunKematian();
+        cekStatusLoginAdmin();
+        await AuthService.ready;
+        cekStatusLoginAdmin();
+        await muatDataKematian();
+    });
+
+    function isiOpsiDusunKematian() {
+        const filterSelect = document.getElementById('filterDusunView');
+        const formSelect = document.getElementById('formDusun');
+
+        DAFTAR_DUSUN.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d;
+            opt.innerText = `Dusun ${d}`;
+            filterSelect.appendChild(opt);
+
+            const optForm = document.createElement('option');
+            optForm.value = d;
+            optForm.innerText = `Dusun ${d}`;
+            formSelect.appendChild(optForm);
+        });
+    }
+
+    function cekStatusLoginAdmin() {
+        let isLogin = AuthService.isLoggedIn();
+        document.getElementById('btnLogin').style.display = isLogin ? 'none' : 'flex';
+        document.getElementById('btnLogout').style.display = isLogin ? 'flex' : 'none';
+        document.getElementById('btnTambahData').style.display = isLogin ? 'flex' : 'none';
+        document.getElementById('kolomAksi').style.display = isLogin ? 'table-cell' : 'none';
+    }
+
+    function bukaLoginModal() { 
+        document.getElementById('modalLoginAdmin').style.display = 'flex'; 
+        document.getElementById('inputPasswordAdmin').value = '';
+        document.getElementById('pesanGagal').style.display = 'none';
+    }
+    function tutupLoginModal() { document.getElementById('modalLoginAdmin').style.display = 'none'; }
+    function togglePasswordVisibility() {
+        let inputPwd = document.getElementById('inputPasswordAdmin');
+        inputPwd.type = (inputPwd.type === "password") ? "text" : "password";
+    }
+
+    async function verifikasiPasswordAdmin() {
+        let input = document.getElementById('inputPasswordAdmin').value.trim();
+        let err = document.getElementById('pesanGagal');
+        err.style.display = 'none';
+        let res;
+        try { res = await AuthService.loginAdmin(input); }
+        catch (e) { res = { success: false, message: 'Terjadi kesalahan: ' + e.message }; }
+
+        if (res.success) {
+            tutupLoginModal();
+            cekStatusLoginAdmin();
+            await muatDataKematian();
+            alert(`Login Berhasil! Akses Kelola Data Kematian diaktifkan.`);
+        } else {
+            err.style.display = 'block';
+            err.innerText = res.message || "Password Admin salah!";
+        }
+    }
+
+    async function logoutAdmin() {
+        await AuthService.logout();
+        alert("Logout Berhasil! Halaman kembali terkunci untuk umum.");
+        window.location.reload();
+    }
+
+    async function muatDataKematian() {
+        semuaDataKematian = await DataService.getKematian();
+        
+        let total = semuaDataKematian.length;
+        let totalUsia = semuaDataKematian.reduce((acc, c) => acc + (parseInt(c.usia) || 70), 0);
+        let rataUsia = total > 0 ? Math.round(totalUsia / total) : 0;
+        
+        document.getElementById('statTotalWafat').innerText = total;
+        document.getElementById('statRataUsia').innerText = `${rataUsia} Tahun`;
+        document.getElementById('statAktaKematian').innerText = `${total} Akta`;
+
+        renderTabel();
+    }
+
+    function renderTabel() {
+        const tbody = document.getElementById('tabelDataKematian');
+        tbody.innerHTML = ''; 
+
+        let filterDusun = document.getElementById('filterDusunView').value;
+        let keyword = document.getElementById('searchInput').value.toLowerCase().trim();
+        let isLogin = AuthService.isLoggedIn();
+
+        let dataFiltered = semuaDataKematian.filter(w => {
+            let matchDusun = (filterDusun === 'SEMUA') ? true : String(w.dusun || '').toUpperCase() === filterDusun;
+            let matchSearch = (w.nama || '').toLowerCase().includes(keyword) || (w.keterangan || '').toLowerCase().includes(keyword);
+            return matchDusun && matchSearch;
+        });
+
+        document.getElementById('labelJumlahKematian').innerText = `Menampilkan ${dataFiltered.length} data`;
+
+        if (dataFiltered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 25px; color:#525c73;">Belum ada catatan kematian yang sesuai.</td></tr>`;
+            return;
+        }
+
+        dataFiltered.forEach((item, index) => {
+            const buka = Mask.boleh(item.dusun);
+            let nomor = (index + 1).toString().padStart(2, '0');
+            let usiaText = item.usia ? `${item.usia} Tahun` : '-';
+            
+            let actionHtml = '';
+            if (isLogin && !buka) {
+                actionHtml = `<td style="text-align: right;"></td>`;
+            } else if (isLogin) {
+                actionHtml = `<td style="text-align: right;"><button class="btn-edit" style="display:inline-block;" onclick="bukaFormEdit(${item.id})">Edit</button><button class="btn-hapus" onclick="hapusDataKematian(${item.id})">Hapus</button></td>`;
+            }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${nomor}</td>
+                <td><strong>${Mask.nama(item.nama, buka)}</strong></td>
+                <td>${DataService.formatTanggal(item.tanggal_wafat)}</td>
+                <td>${usiaText}</td>
+                <td>${buka ? Mask.esc(item.keterangan || item.penyebab || '-') : Mask.tutup}</td>
+                <td><span class="badge badge-neutral">Dusun ${item.dusun || '-'}</span></td>
+                ${actionHtml}
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function tutupFormModalBtn() { document.getElementById('modalFormKematian').style.display = 'none'; }
+    function tutupFormModal(e) { if (e.target.id === 'modalFormKematian') tutupFormModalBtn(); }
+
+    let daftarKK = [];
+
+    async function isiPilihanKK(pilihId) {
+        const sel = document.getElementById('formKK');
+        const dusun = document.getElementById('formDusun').value;
+        sel.innerHTML = '<option value="">Memuat data KK...</option>';
+        try { daftarKK = await DataService.getKKDusun(dusun); } catch (e) { daftarKK = []; }
+        sel.innerHTML = '<option value="">— Tidak dikurangi dari data penduduk —</option>';
+        daftarKK.forEach(k => {
+            const o = document.createElement('option');
+            o.value = k.id;
+            o.textContent = `${k.nama} — ${k.rt || 'RT -'} — ${k.jumlah_jiwa || 0} jiwa`;
+            sel.appendChild(o);
+        });
+        if (pilihId) { sel.value = pilihId; return; }
+        // otomatis pilih KK yang namanya sama dengan nama almarhum
+        const nama = document.getElementById('formNama').value.trim().toLowerCase();
+        const cocok = nama && daftarKK.find(k => String(k.nama || '').trim().toLowerCase() === nama);
+        if (cocok) sel.value = cocok.id;
+    }
+
+    function bukaFormTambah() {
+        let isLogin = AuthService.isLoggedIn();
+        if (!isLogin) { return bukaLoginModal(); }
+
+        modeForm = 'tambah';
+        idEditAktif = null;
+        
+        document.getElementById('modalTitleForm').innerText = '+ Tambah Data Kematian';
+        document.getElementById('formNama').value = '';
+        document.getElementById('formTanggal').valueAsDate = new Date();
+        document.getElementById('formUsia').value = '';
+        document.getElementById('formSebab').value = '';
+        document.getElementById('formDusun').value = 'GANDU';
+        document.getElementById('grupKK').style.display = 'block';
+        isiPilihanKK();
+        
+        document.getElementById('btnSimpanForm').innerText = 'Simpan Data Baru';
+        document.getElementById('modalFormKematian').style.display = 'flex';
+    }
+
+    function bukaFormEdit(id) {
+        modeForm = 'edit';
+        idEditAktif = id;
+        let dataToEdit = semuaDataKematian.find(x => x.id === id);
+
+        if (dataToEdit) {
+            document.getElementById('modalTitleForm').innerText = '✏️ Edit Data Kematian';
+            document.getElementById('formNama').value = dataToEdit.nama || '';
+            document.getElementById('formTanggal').value = dataToEdit.tanggal_wafat || '';
+            document.getElementById('formUsia').value = dataToEdit.usia || '';
+            document.getElementById('formSebab').value = dataToEdit.keterangan || dataToEdit.penyebab || '';
+            document.getElementById('formDusun').value = dataToEdit.dusun || 'GANDU';
+            document.getElementById('grupKK').style.display = 'none';
+            
+            document.getElementById('btnSimpanForm').innerText = 'Simpan Perubahan';
+            document.getElementById('modalFormKematian').style.display = 'flex';
+        }
+    }
+
+    async function hapusKematianDB(id, dusun) {
+        if (typeof DataService.hapusKematian === 'function') {
+            return await DataService.hapusKematian(id, dusun);
+        }
+        // Cadangan: pakai klien Supabase langsung jika fungsi belum ada di data-service.js
+        const sb = DataService.supabase || DataService.client || DataService.db ||
+                   window.supabaseClient || window.db ||
+                   (typeof supabaseClient !== 'undefined' ? supabaseClient : null);
+        if (!sb || typeof sb.from !== 'function') {
+            throw new Error('Fungsi DataService.hapusKematian belum tersedia di data-service.js.');
+        }
+        const { error } = await sb.from('Kematian').delete().eq('id', id);
+        if (error) throw new Error(error.message);
+    }
+
+    async function hapusDataKematian(id) {
+        if (!AuthService.isLoggedIn()) { alert('Silakan login Admin terlebih dahulu.'); return; }
+        const item = semuaDataKematian.find(x => x.id === id);
+        if (!item) { alert('Data tidak ditemukan.'); return; }
+        if (!confirm(`Yakin ingin menghapus data kematian "${item.nama}"?\nTindakan ini tidak dapat dibatalkan.`)) return;
+        try {
+            await hapusKematianDB(id, item.dusun);
+        } catch (err) {
+            alert('Gagal menghapus: ' + err.message);
+            return;
+        }
+        alert(`Data kematian ${item.nama} berhasil dihapus.`);
+        await muatDataKematian();
+    }
+
+    async function simpanDataKematian() {
+        let nama = document.getElementById('formNama').value.trim();
+        let tanggal = document.getElementById('formTanggal').value;
+        let usia = parseInt(document.getElementById('formUsia').value) || null;
+        let sebab = document.getElementById('formSebab').value.trim();
+        let dusun = document.getElementById('formDusun').value;
+
+        if (!nama || !tanggal) {
+            alert("Harap lengkapi Nama dan Tanggal Wafat!");
+            return;
+        }
+
+        let dataBaru = {
+            nama: nama,
+            tanggal_wafat: tanggal,
+            usia: usia,
+            keterangan: sebab,
+            dusun: dusun,
+            status_akta: 'Sudah Terbit'
+        };
+
+        try {
+            if (modeForm === 'tambah') {
+                const idKK = document.getElementById('formKK').value;
+                await DataService.simpanKematian(dataBaru);
+                let pesan = "Data kematian berhasil ditambahkan!";
+                if (idKK) {
+                    try {
+                        const kk = daftarKK.find(k => String(k.id) === String(idKK));
+                        const sisa = await DataService.ubahJumlahJiwa(idKK, -1, dusun);
+                        pesan += `\nJumlah jiwa KK ${kk ? kk.nama : ''} berkurang menjadi ${sisa}.`;
+                        if (sisa === 0 && confirm(`KK ${kk ? kk.nama : ''} sudah tidak memiliki anggota.\nHapus KK ini dari data penduduk?`)) {
+                            await DataService.hapusPenduduk(idKK, dusun);
+                            pesan += "\nKK tersebut telah dihapus dari data penduduk.";
+                        }
+                    } catch (e) {
+                        pesan += "\nPERHATIAN: data penduduk gagal diperbarui — " + e.message;
+                    }
+                } else {
+                    pesan += "\n(Jumlah penduduk tidak diubah karena KK tidak dipilih.)";
+                }
+                alert(pesan);
+            } else {
+                await DataService.updateKematian(idEditAktif, dataBaru, dusun);
+                alert("Perubahan data kematian berhasil disimpan!");
+            }
+        } catch (err) {
+            alert(err.message);
+            return;
+        }
+
+        tutupFormModalBtn();
+        muatDataKematian();
+    }
+</script>
+
+</body>
+</html>

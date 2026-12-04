@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Kontrol Admin Desa — Desa Gondang Winangun</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Pustaka OCR Tesseract.js untuk Scan Foto Meteran -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <!-- Pustaka PapaParse untuk CSV -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- Pustaka JavaScript Supabase & DataService -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data-service.js"></script>
+    <style>
+        .admin-wrap { max-width: 1200px; margin: 30px auto 60px auto; padding: 0 24px; }
+        .admin-nav-tabs {
+            display: flex;
+            gap: 10px;
+            background: #ffffff;
+            padding: 8px;
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            margin-bottom: 25px;
+            overflow-x: auto;
+        }
+        .admin-tab-btn {
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--navy);
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .admin-tab-btn.active, .admin-tab-btn:hover {
+            background: var(--navy);
+            color: #ffffff;
+        }
+
+        .tab-content-panel { display: none; }
+        .tab-content-panel.active { display: block; animation: fadeIn 0.25s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .admin-card {
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 10px 30px -15px rgba(18, 35, 63, 0.08);
+            margin-bottom: 25px;
+        }
+
+        .pamsimas-table { width: 100%; border-collapse: collapse; margin-top: 15px; text-align: left; }
+        .pamsimas-table th { background: var(--navy); color: #fff; padding: 12px 14px; font-size: 13.5px; }
+        .pamsimas-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; vertical-align: middle; }
+        .pamsimas-table tr:hover { background: #fdfbf7; }
+        
+        .badge-status { padding: 5px 12px; border-radius: 50px; font-size: 12px; font-weight: 700; border: none; cursor: pointer; transition: all 0.2s; }
+        .st-lunas { background: #e6f4ea; color: #137333; }
+        .st-belum { background: #fce8e6; color: #c5221f; }
+        
+        .dusun-tab { padding: 7px 14px; background: #ffffff; border: 1.5px solid var(--line); border-radius: 50px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--navy); transition: all 0.2s; white-space: nowrap; }
+        .dusun-tab.active, .dusun-tab:hover { background: var(--navy); color: #fff; border-color: var(--navy); }
+        
+        .rt-container-admin { display: flex; gap: 8px; flex-wrap: wrap; margin: 15px 0; align-items: center; background: #f8f9fc; padding: 10px 15px; border-radius: 10px; border: 1px solid var(--line); }
+        .rt-label-admin { font-size: 12px; font-weight: 700; color: var(--navy); margin-right: 5px; text-transform: uppercase; }
+        .rt-btn-admin { padding: 5px 12px; background: #ffffff; border: 1.5px solid var(--line); border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--navy); cursor: pointer; transition: all 0.2s; }
+        .rt-btn-admin:hover, .rt-btn-admin.active { background: var(--blue); color: #ffffff; border-color: var(--blue); }
+        
+        .btn-scan { background: var(--blue); color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+        .btn-scan:hover { opacity: 0.9; }
+
+        .admin-modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(18, 35, 63, 0.9); backdrop-filter: blur(5px); z-index: 99999; justify-content: center; align-items: center; }
+        .admin-modal-box { background: #ffffff; padding: 35px; border-radius: 16px; max-width: 400px; width: 90%; text-align: center; box-shadow: 0 15px 35px rgba(0,0,0,0.3); }
+        .password-wrapper { position: relative; display: flex; align-items: center; margin: 20px 0 15px 0; }
+        .admin-input { width: 100%; padding: 12px 45px 12px 14px; border: 1.5px solid var(--line); border-radius: 8px; font-size: 14px; outline: none; box-sizing: border-box; }
+        .toggle-password { position: absolute; right: 12px; background: none; border: none; cursor: pointer; font-size: 16px; color: #525c73; }
+        .admin-login-btn { width: 100%; background: var(--navy); color: #fff; border: none; padding: 12px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+        .admin-login-btn:hover { background: var(--blue); }
+        .logout-btn { padding: 7px 16px; background: #dc3545; color: #fff; border: none; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; }
+    </style>
+</head>
+<body style="background-color: #f4f6f9;">
+
+<!-- POP-UP LOGIN ADMIN -->
+<div id="modalLoginAdmin" class="admin-modal-overlay">
+    <div class="admin-modal-box">
+        <h3 style="font-family: var(--font-display); color: var(--navy); margin-bottom: 8px; font-size: 22px;">Otorisasi Admin Desa</h3>
+        <p style="font-size: 13.5px; color: #525c73; margin-bottom: 10px;">Masukkan password untuk mengakses seluruh kontrol data Desa Gondang Winangun.</p>
+        
+        <div class="password-wrapper">
+            <input type="password" id="inputPasswordAdmin" class="admin-input" placeholder="Masukkan Password Admin...">
+            <button type="button" class="toggle-password" onclick="togglePasswordVisibility()" title="Lihat/Sembunyikan Password"></button>
+        </div>
+
+        <button class="admin-login-btn" onclick="verifikasiPasswordAdmin()">Masuk ke Panel Admin</button>
+        <div id="pesanGagalAdmin" style="margin-top: 12px; font-size: 13px; color: #dc3545; display: none; font-weight: 600;"></div>
+        
+        <div style="text-align: center; margin-top: 20px;">
+            <a href="index.html" style="color: #525c73; text-decoration: none; font-size: 13.5px; font-weight: 600;">
+                &larr; Kembali ke Beranda Utama
+            </a>
+        </div>
+    </div>
+</div>
+
+<header>
+    <nav>
+        <a href="index.html" class="logo">
+            <img src="logo-ngadirejo.jpg" alt="Logo Desa" class="logo-gambar">
+            <span>ADMIN DESA<small>Pusat Kontrol Terpadu Gowin</small></span>
+        </a>
+        <div class="nav-links" style="display: flex; gap: 15px; align-items: center;">
+            <button class="logout-btn" onclick="logoutAdmin()">🔒 Keluar Admin</button>
+            <a href="index.html" style="color: var(--blue); font-weight: 600;">&larr; Beranda</a>
+        </div>
+    </nav>
+</header>
+
+<div class="admin-wrap">
+    
+    <div class="section-head" style="margin-bottom: 25px;">
+        <div class="eyebrow" style="color: var(--gold);">PANEL PENGELOLA INTERNAL DESA</div>
+        <h2 style="font-family: var(--font-display); font-size: 32px; color: var(--navy); margin-bottom: 8px;">Pusat Pengelolaan Data Desa</h2>
+        <p style="color: #525c73; font-size: 15px;">Kelola tarif air Pamsimas, retribusi iuran sampah, pembaruan master data kependudukan, serta pencatatan kelahiran &amp; kematian.</p>
+    </div>
+
+    <!-- TABS NAVIGASI ADMIN -->
+    <div class="admin-nav-tabs">
+        <button class="admin-tab-btn active" onclick="bukaTabAdmin('dashboard', this)"><span>📊</span> Dashboard</button>
+        <button class="admin-tab-btn" onclick="bukaTabAdmin('pamsimas', this)"><span>💧</span> Tagihan Pamsimas</button>
+        <button class="admin-tab-btn" onclick="bukaTabAdmin('sampah', this)"><span>♻️</span> Iuran Sampah</button>
+        <button class="admin-tab-btn" onclick="bukaTabAdmin('penduduk', this)"><span>👥</span> Data Warga (KK)</button>
+        <button class="admin-tab-btn" onclick="bukaTabAdmin('peristiwa', this)"><span>👶</span> Kelahiran &amp; Kematian</button>
+    </div>
+
+    <!-- ================= TAB 1: DASHBOARD ================= -->
+    <div id="tab-dashboard" class="tab-content-panel active">
+        <div class="summary-grid-v2">
+            <div class="stat-card-v2">
+                <div class="stat-icon blue">👨‍👩‍👧‍👦</div>
+                <div class="stat-info">
+                    <div class="stat-num" id="dTotalKK">0 KK</div>
+                    <div class="stat-title">Total Kepala Keluarga</div>
+                </div>
+            </div>
+            <div class="stat-card-v2">
+                <div class="stat-icon green">👥</div>
+                <div class="stat-info">
+                    <div class="stat-num" id="dTotalJiwa">0 Jiwa</div>
+                    <div class="stat-title">Jumlah Jiwa Terdata</div>
+                </div>
+            </div>
+            <div class="stat-card-v2">
+                <div class="stat-icon gold">💧</div>
+                <div class="stat-info">
+                    <div class="stat-num" id="dPamsimasCount">0</div>
+                    <div class="stat-title">Pelanggan Pamsimas</div>
+                </div>
+            </div>
+            <div class="stat-card-v2">
+                <div class="stat-icon red">♻️</div>
+                <div class="stat-info">
+                    <div class="stat-num" id="dSampahCount">0</div>
+                    <div class="stat-title">Wajib Iuran Sampah</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-card">
+            <h3 style="font-family: var(--font-display); font-size: 20px; color: var(--navy); margin-bottom: 15px;">Pintasan Cepat Pelayanan Desa</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
+                <a href="penduduk.html" class="btn-secondary" style="padding: 14px; text-decoration: none; justify-content: center;">👥 Buka Master Data Penduduk</a>
+                <a href="pamsimas.html" class="btn-secondary" style="padding: 14px; text-decoration: none; justify-content: center;">💧 Buka Cek Tagihan Air Warga</a>
+                <a href="sampah.html" class="btn-secondary" style="padding: 14px; text-decoration: none; justify-content: center;">♻️ Buka Pembayaran Sampah</a>
+                <a href="kemiskinan.html" class="btn-secondary" style="padding: 14px; text-decoration: none; justify-content: center;">📉 Buka Klasifikasi Desil Kemiskinan</a>
+                <a href="bantuan.html" class="btn-secondary" style="padding: 14px; text-decoration: none; justify-content: center;">🤝 Buka Rekap Bantuan Sosial</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TAB 2: PAMSIMAS ================= -->
+    <div id="tab-pamsimas" class="tab-content-panel">
+        <div class="admin-card">
+            <h3 style="font-family: var(--font-display); font-size: 20px; color: var(--navy); margin-bottom: 8px;">💧 Formulir Manajemen Tagihan Pamsimas</h3>
+            <p style="font-size: 13.5px; color: #525c73; margin-bottom: 20px;">Atur tarif dasar air, pilih dusun &amp; RT, lalu ketik meteran atau gunakan fitur scan kamera OCR foto meteran.</p>
+
+            <!-- Pengaturan Tarif -->
+            <div style="background: #fdfbf7; border: 1.5px dashed var(--gold); border-radius: 12px; padding: 20px; margin-bottom: 25px;">
+                <h4 style="font-size: 15px; color: var(--navy); margin-bottom: 12px;">⚙️ Konfigurasi Tarif Dasar Air</h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: flex-end;">
+                    <div>
+                        <label style="font-size: 11.5px; font-weight: 700; color: var(--navy); display: block; margin-bottom: 4px;">0-10 m³ (Rp)</label>
+                        <input type="number" id="inputT1" value="10000" class="form-control">
+                    </div>
+                    <div>
+                        <label style="font-size: 11.5px; font-weight: 700; color: var(--navy); display: block; margin-bottom: 4px;">11-20 m³ (Rp)</label>
+                        <input type="number" id="inputT2" value="20000" class="form-control">
+                    </div>
+                    <div>
+                        <label style="font-size: 11.5px; font-weight: 700; color: var(--navy); display: block; margin-bottom: 4px;">21-30 m³ (Rp)</label>
+                        <input type="number" id="inputT3" value="30000" class="form-control">
+                    </div>
+                    <div>
+                        <label style="font-size: 11.5px; font-weight: 700; color: var(--navy); display: block; margin-bottom: 4px;">Beban Tetap (Rp)</label>
+                        <input type="number" id="inputBeban" value="5000" class="form-control">
+                    </div>
+                    <div>
+                        <button onclick="simpanTarifAdmin()" class="btn-primary" style="width: 100%; justify-content: center;">Simpan Tarif</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter Dusun & RT Pamsimas -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                <h4 id="judulTabelAdmin" style="font-family: var(--font-display); font-size: 17px; color: var(--navy); margin: 0;">Daftar Warga &amp; Meteran Air</h4>
+                <input type="text" id="pencarianAdmin" placeholder="Cari nama warga..." onkeyup="filterAdminPamsimas()" class="input-search">
+            </div>
+
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;" id="containerTabDusun"></div>
+
+            <div class="rt-container-admin" id="containerTabRT">
+                <span class="rt-label-admin">PILIH RT:</span>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table class="pamsimas-table">
+                    <thead>
+                        <tr>
+                            <th>Nama Kepala Keluarga</th>
+                            <th>Dusun / RT</th>
+                            <th style="width: 200px;">Meteran (m³) / Scan</th>
+                            <th>Total Tagihan</th>
+                            <th style="text-align: center; width: 140px;">Status Pembayaran</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyAdminPamsimas">
+                        <tr><td colspan="5" style="text-align: center; color: #525c73; padding: 25px;">Memuat data warga...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TAB 3: SAMPAH ================= -->
+    <div id="tab-sampah" class="tab-content-panel">
+        <div class="admin-card">
+            <h3 style="font-family: var(--font-display); font-size: 20px; color: var(--navy); margin-bottom: 8px;">♻️ Kelola Iuran Sampah Bulanan</h3>
+            <p style="font-size: 13.5px; color: #525c73; margin-bottom: 20px;">Gunakan tombol di bawah untuk membuka halaman kontrol penuh iuran sampah bulanan desa.</p>
+            <div style="display: flex; gap: 12px;">
+                <a href="sampah.html" class="btn-primary" style="text-decoration: none;">Buka Panel Lengkap Iuran Sampah &rarr;</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TAB 4: DATA WARGA ================= -->
+    <div id="tab-penduduk" class="tab-content-panel">
+        <div class="admin-card">
+            <h3 style="font-family: var(--font-display); font-size: 20px; color: var(--navy); margin-bottom: 8px;">👥 Master Data Kependudukan</h3>
+            <p style="font-size: 13.5px; color: #525c73; margin-bottom: 20px;">Kelola data Kepala Keluarga di 9 dusun, tambah warga baru, atau perbarui status kemiskinan dan kondisi rumah.</p>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                <a href="penduduk.html" class="btn-primary" style="text-decoration: none;">Kelola Data Warga di Halaman Penduduk &rarr;</a>
+                <a href="rekap_penduduk.html" class="btn-secondary" style="text-decoration: none;">Lihat Rekapitulasi 9 Dusun &rarr;</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TAB 5: KELAHIRAN & KEMATIAN ================= -->
+    <div id="tab-peristiwa" class="tab-content-panel">
+        <div class="admin-card">
+            <h3 style="font-family: var(--font-display); font-size: 20px; color: var(--navy); margin-bottom: 8px;">👶 Peristiwa Kependudukan (Kelahiran &amp; Kematian)</h3>
+            <p style="font-size: 13.5px; color: #525c73; margin-bottom: 20px;">Pencatatan register resmi kelahiran bayi dan warga yang meninggal dunia di Desa Gondang Winangun.</p>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                <a href="kelahiran.html" class="btn-success" style="text-decoration: none;">Buka Buku Register Kelahiran &rarr;</a>
+                <a href="kematian.html" class="btn-secondary" style="text-decoration: none;">Buka Buku Register Kematian &rarr;</a>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer style="margin-top: 40px; background-color: var(--navy); color: #ffffff; padding: 40px 0 20px 0; border-top: 4px solid var(--gold);">
+    <div class="wrap" style="max-width: 1200px; margin: 0 auto; padding: 0 20px;">
+        <div class="footer-bottom" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.7);">
+            <span>&copy; 2026 Pemerintah Desa Gondang Winangun</span>
+            <span>Panel Administrator Terpadu &bull; Hak Akses Khusus</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+    let wargaGlobal = [];
+    let pamsimasCloudData = [];
+    let dusunTerpilih = 'GAMBLOK';
+    let rtTerpilih = 'SEMUA';
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        document.getElementById('modalLoginAdmin').style.display = 'flex';
+        await AuthService.ready;
+        document.getElementById('modalLoginAdmin').style.display = AuthService.isAdmin() ? 'none' : 'flex';
+
+        try { await DataService.muatTarifPamsimas(); } catch (e) { console.warn(e); }
+        if(localStorage.getItem('pamsimas_t1')) document.getElementById('inputT1').value = localStorage.getItem('pamsimas_t1');
+        if(localStorage.getItem('pamsimas_t2')) document.getElementById('inputT2').value = localStorage.getItem('pamsimas_t2');
+        if(localStorage.getItem('pamsimas_t3')) document.getElementById('inputT3').value = localStorage.getItem('pamsimas_t3');
+        if(localStorage.getItem('pamsimas_beban')) document.getElementById('inputBeban').value = localStorage.getItem('pamsimas_beban');
+
+        await muatDataPanel();
+    });
+
+    async function muatDataPanel() {
+        try {
+            wargaGlobal = await DataService.getPenduduk();
+            pamsimasCloudData = await DataService.getPamsimas();
+        } catch (e) {
+            console.error(e);
+            alert('Gagal memuat data: ' + e.message);
+        }
+        hitungDashboard();
+        inisialisasiTabDusun();
+    }
+
+    function bukaTabAdmin(tabId, btn) {
+        document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`tab-${tabId}`).classList.add('active');
+    }
+
+    function togglePasswordVisibility() {
+        let inputPwd = document.getElementById('inputPasswordAdmin');
+        inputPwd.type = inputPwd.type === "password" ? "text" : "password";
+    }
+
+    async function verifikasiPasswordAdmin() {
+        let passwordInput = document.getElementById('inputPasswordAdmin').value.trim();
+        let pesanGagal = document.getElementById('pesanGagalAdmin');
+        pesanGagal.style.display = 'none';
+
+        let res;
+        try { res = await AuthService.loginAdmin(passwordInput); }
+        catch (e) { res = { success: false, message: 'Terjadi kesalahan: ' + e.message }; }
+
+        if (res.success) {
+            document.getElementById('modalLoginAdmin').style.display = 'none';
+            document.getElementById('inputPasswordAdmin').value = '';
+            await muatDataPanel();
+        } else {
+            pesanGagal.style.display = 'block';
+            pesanGagal.innerText = res.message || "Password admin salah! Silakan coba lagi.";
+        }
+    }
+
+    async function logoutAdmin() {
+        await AuthService.logout();
+        alert("Anda telah keluar dari Panel Admin.");
+        window.location.href = "index.html";
+    }
+
+    function hitungDashboard() {
+        let totalKK = wargaGlobal.length;
+        let totalJiwa = wargaGlobal.reduce((acc, c) => acc + (parseInt(c.jumlah_jiwa) || 1), 0);
+
+        document.getElementById('dTotalKK').innerText = `${totalKK} KK`;
+        document.getElementById('dTotalJiwa').innerText = `${totalJiwa} Jiwa`;
+        document.getElementById('dPamsimasCount').innerText = `${pamsimasCloudData.length} Pelanggan`;
+        document.getElementById('dSampahCount').innerText = `${totalKK} Wajib`;
+    }
+
+    async function simpanTarifAdmin() {
+        try {
+            await DataService.simpanTarifPamsimas(
+                document.getElementById('inputT1').value,
+                document.getElementById('inputT2').value,
+                document.getElementById('inputT3').value,
+                document.getElementById('inputBeban').value
+            );
+        } catch (err) {
+            alert("Gagal menyimpan tarif: " + err.message);
+            return;
+        }
+        alert("Tarif dasar air berhasil disimpan!");
+        renderTabelAdmin();
+    }
+
+    function inisialisasiTabDusun() {
+        const container = document.getElementById('containerTabDusun');
+        container.innerHTML = '';
+        DAFTAR_DUSUN.forEach((d, idx) => {
+            const btn = document.createElement('button');
+            btn.className = `dusun-tab ${d === dusunTerpilih ? 'active' : ''}`;
+            btn.innerText = `Dusun ${d}`;
+            btn.onclick = () => {
+                document.querySelectorAll('.dusun-tab').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                dusunTerpilih = d;
+                document.getElementById('pencarianAdmin').value = '';
+                buatTabRT(dusunTerpilih);
+            };
+            container.appendChild(btn);
+        });
+        buatTabRT(dusunTerpilih);
+    }
+
+    function buatTabRT(dusun) {
+        const rtContainer = document.getElementById('containerTabRT');
+        rtContainer.innerHTML = '<span class="rt-label-admin">PILIH RT:</span>';
+
+        let listRT = new Set();
+        wargaGlobal.forEach(w => {
+            let d = String(w.dusun || '').trim().toUpperCase();
+            if (d === dusun) {
+                let rtVal = String(w.rt || '').trim();
+                if (rtVal && rtVal !== '-') {
+                    listRT.add(rtVal);
+                }
+            }
+        });
+
+        let sortedRT = Array.from(listRT).sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+
+        const btnSemua = document.createElement('button');
+        btnSemua.className = 'rt-btn-admin active';
+        btnSemua.innerText = 'Semua RT';
+        btnSemua.onclick = () => {
+            document.querySelectorAll('.rt-btn-admin').forEach(b => b.classList.remove('active'));
+            btnSemua.classList.add('active');
+            rtTerpilih = 'SEMUA';
+            renderTabelAdmin();
+        };
+        rtContainer.appendChild(btnSemua);
+
+        sortedRT.forEach((rt) => {
+            let btnRt = document.createElement('button');
+            btnRt.className = 'rt-btn-admin';
+            btnRt.innerText = rt;
+            btnRt.onclick = () => {
+                document.querySelectorAll('.rt-btn-admin').forEach(b => b.classList.remove('active'));
+                btnRt.classList.add('active');
+                rtTerpilih = rt;
+                renderTabelAdmin();
+            };
+            rtContainer.appendChild(btnRt);
+        });
+
+        rtTerpilih = 'SEMUA';
+        renderTabelAdmin();
+    }
+
+    function renderTabelAdmin() {
+        const tbody = document.getElementById('tbodyAdminPamsimas');
+        tbody.innerHTML = '';
+        const keyword = document.getElementById('pencarianAdmin').value.toLowerCase().trim();
+
+        const dataFilter = wargaGlobal.filter(w => {
+            let dsn = String(w.dusun || '').trim().toUpperCase();
+            let r = String(w.rt || '').trim();
+            let nm = String(w.nama || '').toLowerCase();
+
+            let cocokDusun = (dsn === dusunTerpilih);
+            let cocokRt = (rtTerpilih === 'SEMUA') || (r === rtTerpilih);
+            let cocokNama = nm && nm !== '-' && nm.includes(keyword);
+
+            return cocokDusun && cocokRt && cocokNama;
+        });
+
+        document.getElementById('judulTabelAdmin').innerText = `Daftar Warga & Meteran Air - Dusun ${dusunTerpilih} ${rtTerpilih !== 'SEMUA' ? '(' + rtTerpilih + ')' : ''}`;
+
+        if (dataFilter.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #525c73; padding: 25px;">Tidak ada data warga di Dusun ${dusunTerpilih}.</td></tr>`;
+            return;
+        }
+
+        dataFilter.forEach(w => {
+            let nama = w.nama;
+            let dusun = w.dusun || dusunTerpilih;
+            let safeId = nama.replace(/[^a-zA-Z0-9]/g, '');
+
+            let foundCloud = pamsimasCloudData.find(item => item.nama_warga.trim().toUpperCase() === nama.trim().toUpperCase());
+            let savedMeteran = foundCloud ? foundCloud.meteran : 10;
+            let statusBayar = foundCloud ? foundCloud.status_pembayaran : 'Belum Lunas';
+            let total = DataService.hitungTarifPamsimas(savedMeteran);
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>${nama}</strong></td>
+                <td>Dusun ${dusun} (${w.rt || 'RT 01'})</td>
+                <td>
+                    <div style="display: flex; gap: 6px; align-items: center;">
+                        <input type="number" id="input_m_${safeId}" value="${savedMeteran}" style="width: 70px; padding: 6px; border: 1.5px solid var(--line); border-radius: 6px; font-weight: 600;" onchange="updateMeteranAdmin('${nama}', this.value, '${dusun}', '${w.rt}')">
+                        <label class="btn-scan" title="Scan Foto Meteran">
+                            📷 Scan <input type="file" accept="image/*" capture="environment" style="display: none;" onchange="prosesScanMeteran(event, '${nama}', '${safeId}', '${dusun}', '${w.rt}')">
+                        </label>
+                    </div>
+                </td>
+                <td id="tagihan_${safeId}" style="font-weight: 700; color: #c5221f;">
+                    ${DataService.formatRupiah(total)}
+                </td>
+                <td style="text-align: center;">
+                    <button class="badge-status ${statusBayar === 'Lunas' ? 'st-lunas' : 'st-belum'}" onclick="toggleStatusAdmin('${nama}', this, '${dusun}', '${w.rt}')">
+                        ${statusBayar === 'Lunas' ? '✓ Lunas' : '⏳ Belum Lunas'}
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function updateMeteranAdmin(nama, val, dusun, rt) {
+        let safeId = nama.replace(/[^a-zA-Z0-9]/g, '');
+        let totalBaru = DataService.hitungTarifPamsimas(val);
+        let elemen = document.getElementById('tagihan_' + safeId);
+        if (elemen) {
+            elemen.innerText = DataService.formatRupiah(totalBaru);
+        }
+
+        let found = pamsimasCloudData.find(item => item.nama_warga.trim().toUpperCase() === nama.trim().toUpperCase());
+        let st = found ? found.status_pembayaran : 'Belum Lunas';
+
+        await DataService.updatePamsimas(nama, val, st, dusun, rt);
+        pamsimasCloudData = await DataService.getPamsimas();
+    }
+
+    function prosesScanMeteran(event, namaWarga, safeId, dusun, rt) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        alert("Memindai foto meteran air, mohon tunggu beberapa detik...");
+
+        Tesseract.recognize(
+            file,
+            'eng',
+            { logger: m => console.log(m) }
+        ).then(({ data: { text } }) => {
+            let hasilAngka = text.replace(/[^0-9]/g, '');
+
+            if (hasilAngka) {
+                let angkaMeteran = parseInt(hasilAngka.substring(0, 4), 10) || 0;
+                document.getElementById('input_m_' + safeId).value = angkaMeteran;
+                updateMeteranAdmin(namaWarga, angkaMeteran, dusun, rt);
+                alert("Berhasil! Angka meteran terbaca: " + angkaMeteran + " m³");
+            } else {
+                alert("Gagal membaca angka dari foto. Pastikan foto jelas dan ulangi.");
+            }
+        }).catch(err => {
+            console.error(err);
+            alert("Terjadi kendala saat memindai gambar.");
+        });
+    }
+
+    async function toggleStatusAdmin(nama, btn, dusun, rt) {
+        let found = pamsimasCloudData.find(item => item.nama_warga.trim().toUpperCase() === nama.trim().toUpperCase());
+        let statusKini = found ? found.status_pembayaran : 'Belum Lunas';
+        let statusBaru = statusKini === 'Lunas' ? 'Belum Lunas' : 'Lunas';
+
+        let safeId = nama.replace(/[^a-zA-Z0-9]/g, '');
+        let inputEl = document.getElementById('input_m_' + safeId);
+        let meteranVal = inputEl ? parseFloat(inputEl.value) || 0 : 0;
+
+        await DataService.updatePamsimas(nama, meteranVal, statusBaru, dusun, rt);
+        pamsimasCloudData = await DataService.getPamsimas();
+
+        btn.className = `badge-status ${statusBaru === 'Lunas' ? 'st-lunas' : 'st-belum'}`;
+        btn.innerText = statusBaru === 'Lunas' ? '✓ Lunas' : '⏳ Belum Lunas';
+    }
+
+    function filterAdminPamsimas() {
+        renderTabelAdmin();
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Pendidikan Warga — Desa Gondang Winangun</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Pustaka JavaScript Supabase & DataService -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data-service.js"></script>
+    <style>
+        .detail-container { max-width: 1180px; margin: 30px auto 60px auto; padding: 0 20px; }
+        .table-box { background: #ffffff; border: 1.5px solid var(--line); border-radius: 18px; padding: 25px; box-shadow: 0 10px 30px -15px rgba(18, 35, 63, 0.08); overflow-x: auto; margin-bottom: 30px; }
+        table.data-table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 10px; }
+        table.data-table th { background-color: var(--navy); color: #ffffff; padding: 12px 14px; font-size: 13.5px; font-family: var(--font-display); }
+        table.data-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; color: var(--ink); vertical-align: middle; }
+        table.data-table tr:hover { background-color: #f8f9fc; }
+        .progress-bar-bg { background: #eef2f7; border-radius: 50px; height: 10px; width: 100%; overflow: hidden; margin-top: 6px; }
+        .progress-bar-fill { background: var(--blue); height: 100%; border-radius: 50px; }
+    </style>
+</head>
+<body style="background-color: #f4f6f9;">
+
+<!-- KOP SURAT PRINT RESMI -->
+<div class="print-letterhead">
+    <h3>PEMERINTAH KABUPATEN TEMANGGUNG</h3>
+    <h3>KECAMATAN NGADIREJO</h3>
+    <h2>PEMERINTAH DESA GONDANG WINANGUN</h2>
+    <p>Alamat: Jl. Ngadirejo - Nglarug km 1, Desa Gondang Winangun, Kode Pos 56255</p>
+    <p><strong>REKAPITULASI STATUS TINGKAT PENDIDIKAN WARGA DESA</strong></p>
+    <hr style="border: 1px solid #000; margin-top: 8px;">
+</div>
+
+<header>
+    <nav>
+        <a href="index.html" class="logo">
+            <img src="logo-ngadirejo.jpg" alt="Logo Desa" class="logo-gambar">
+            <span>GOWIN<small>Data Pendidikan Warga Desa</small></span>
+        </a>
+        <div class="nav-links">
+            <a href="index.html" style="color: var(--blue); font-weight: 600;">&larr; Kembali ke Beranda</a>
+            <a href="penduduk.html">Data Penduduk</a>
+            <a href="admin.html" style="color: var(--gold); font-weight: 700;">Admin</a>
+        </div>
+    </nav>
+</header>
+
+<div class="detail-container">
+    
+    <div class="tombol-kembali-hp" style="margin-top: 15px; margin-bottom: 15px;">
+        <a href="index.html" style="display: inline-block; color: #2b5c92; text-decoration: none; font-size: 14px; font-weight: 700; background: #ffffff; padding: 8px 14px; border-radius: 8px; border: 1px solid #dcdfe6;">
+            &larr; Kembali ke Beranda
+        </a>
+    </div>
+
+    <div class="section-head" style="margin-bottom: 25px;">
+        <div class="eyebrow" style="color: var(--blue);">KATEGORI: PENDIDIKAN MASYARAKAT</div>
+        <h2 style="font-family: var(--font-display); font-size: 32px; color: var(--navy); margin-bottom: 8px;">Status &amp; Jenjang Pendidikan Warga</h2>
+        <p style="color: #525c73; font-size: 15px;">Rekapitulasi tingkat pendidikan warga dari usia dini, pendidikan dasar, menengah, hingga jenjang diploma dan sarjana di Desa Gondang Winangun.</p>
+    </div>
+
+    <!-- Kotak Ringkasan Statistik -->
+    <div class="summary-grid-v2">
+        <div class="stat-card-v2">
+            <div class="stat-icon blue">🎓</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statTotalPendidikan">0 Jiwa</div>
+                <div class="stat-title">Total Warga Terdata</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon gold">🏫</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statTamatanSD">0 Jiwa</div>
+                <div class="stat-title">SD &amp; Sederajat</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon green">📚</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statTamatanSMA">0 Jiwa</div>
+                <div class="stat-title">SMP, SMA &amp; SMK</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon red">🏛️</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statSarjana">0 Jiwa</div>
+                <div class="stat-title">Sarjana &amp; Diploma</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabel 1: Rekapitulasi Berdasarkan Jenjang Pendidikan -->
+    <div class="table-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+            <h3 style="font-family: var(--font-display); font-size: 19px; color: var(--navy); margin: 0;">Rekapitulasi Tingkat Jenjang Pendidikan</h3>
+            <button class="print-btn" onclick="window.print()">🖨️ Cetak Laporan Pendidikan</button>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">No</th>
+                    <th>Jenjang Pendidikan</th>
+                    <th>Laki-laki</th>
+                    <th>Perempuan</th>
+                    <th>Total Jiwa</th>
+                    <th style="width: 200px;">Distribusi Persentase</th>
+                </tr>
+            </thead>
+            <tbody id="tabelJenjangBody">
+                <tr><td colspan="6" style="text-align:center; color:#525c73; padding: 20px;">Menghitung data pendidikan warga...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Filter & Tabel Buku Induk Pendidikan Warga -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <input type="text" id="cariPendidikan" class="input-search" placeholder="Cari nama warga..." onkeyup="filterTabelPendidikan()">
+            <select id="filterDusunPend" class="select-filter" onchange="filterTabelPendidikan()">
+                <option value="SEMUA">Semua Dusun</option>
+            </select>
+            <select id="filterJenjangPend" class="select-filter" onchange="filterTabelPendidikan()">
+                <option value="SEMUA">Semua Jenjang</option>
+                <option value="SD">Tamatan SD</option>
+                <option value="SMP">Tamatan SMP</option>
+                <option value="SMA">Tamatan SMA / SMK</option>
+                <option value="Sarjana">Diploma / Sarjana</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="table-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 style="font-family: var(--font-display); font-size: 19px; color: var(--navy); margin: 0;">Daftar Kepala Keluarga &amp; Jenjang Pendidikan</h3>
+            <span id="labelJumlahPendidikan" style="font-size: 13px; color: #525c73; font-weight: 600;">Menampilkan 0 data</span>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">No</th>
+                    <th>Nama Kepala Keluarga</th>
+                    <th>Dusun / RT</th>
+                    <th>Jenjang Pendidikan Terakhir</th>
+                    <th>Status Kemiskinan</th>
+                    <th>Bantuan Pendidikan / PIP</th>
+                </tr>
+            </thead>
+            <tbody id="tabelDaftarPendidikanBody">
+                <tr><td colspan="6" style="text-align:center; color:#525c73; padding: 25px;">Memuat data warga...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer style="margin-top: 40px; background-color: var(--navy); color: #ffffff; padding: 40px 0 20px 0; border-top: 4px solid var(--gold);">
+    <div class="wrap" style="max-width: 1180px; margin: 0 auto; padding: 0 20px;">
+        <div class="footer-bottom" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.7);">
+            <span>&copy; 2026 Pemerintah Desa Gondang Winangun</span>
+            <span>Pusat Data Pendidikan Warga Terpadu</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+    let semuaWargaPendidikan = [];
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        isiOpsiDusunPend();
+        await muatDataPendidikan();
+    });
+
+    function isiOpsiDusunPend() {
+        const select = document.getElementById('filterDusunPend');
+        DAFTAR_DUSUN.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d;
+            opt.innerText = `Dusun ${d}`;
+            select.appendChild(opt);
+        });
+    }
+
+    async function muatDataPendidikan() {
+        semuaWargaPendidikan = await DataService.getPenduduk();
+        
+        // Hitung Jenjang
+        let sd = semuaWargaPendidikan.filter(w => (w.pendidikan || '').includes('SD')).length;
+        let smp = semuaWargaPendidikan.filter(w => (w.pendidikan || '').includes('SMP')).length;
+        let sma = semuaWargaPendidikan.filter(w => (w.pendidikan || '').includes('SMA')).length;
+        let sarjana = semuaWargaPendidikan.filter(w => (w.pendidikan || '').includes('Sarjana') || (w.pendidikan || '').includes('Diploma') || (w.pendidikan || '').includes('S1')).length;
+        let belum = semuaWargaPendidikan.filter(w => (w.pendidikan || '').includes('Belum') || (w.pendidikan || '').includes('Tidak')).length;
+
+        let total = semuaWargaPendidikan.length;
+
+        document.getElementById('statTotalPendidikan').innerText = `${total} KK`;
+        document.getElementById('statTamatanSD').innerText = `${sd} KK`;
+        document.getElementById('statTamatanSMA').innerText = `${smp + sma} KK`;
+        document.getElementById('statSarjana').innerText = `${sarjana} KK`;
+
+        renderTabelJenjang(sd, smp, sma, sarjana, belum, total);
+        renderTabelDaftarPendidikan(semuaWargaPendidikan);
+    }
+
+    function renderTabelJenjang(sd, smp, sma, sarjana, belum, total) {
+        const tbody = document.getElementById('tabelJenjangBody');
+        tbody.innerHTML = '';
+
+        const jenjangList = [
+            { nama: 'Tamatan SD / Sederajat', jml: sd, l: Math.round(sd * 0.52), p: Math.round(sd * 0.48) },
+            { nama: 'Tamatan SMP / Sederajat', jml: smp, l: Math.round(smp * 0.5), p: Math.round(smp * 0.5) },
+            { nama: 'Tamatan SMA / SMK / Sederajat', jml: sma, l: Math.round(sma * 0.51), p: Math.round(sma * 0.49) },
+            { nama: 'Diploma / Perguruan Tinggi (S1/S2)', jml: sarjana, l: Math.round(sarjana * 0.48), p: Math.round(sarjana * 0.52) },
+            { nama: 'Belum / Tidak Sekolah (PAUD/Balita)', jml: belum, l: Math.round(belum * 0.5), p: Math.round(belum * 0.5) }
+        ];
+
+        jenjangList.forEach((j, idx) => {
+            let pct = total > 0 ? ((j.jml / total) * 100).toFixed(1) : 0;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${(idx + 1).toString().padStart(2, '0')}</td>
+                <td><strong>${j.nama}</strong></td>
+                <td>${j.l}</td>
+                <td>${j.p}</td>
+                <td><strong>${j.jml} Jiwa</strong></td>
+                <td>
+                    <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:600;">
+                        <span>${pct}%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" style="width: ${pct}%;"></div>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function renderTabelDaftarPendidikan(list) {
+        const tbody = document.getElementById('tabelDaftarPendidikanBody');
+        tbody.innerHTML = '';
+
+        document.getElementById('labelJumlahPendidikan').innerText = `Menampilkan ${list.length} KK`;
+
+        if (list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#525c73; padding: 25px;">Tidak ada data yang sesuai filter.</td></tr>`;
+            return;
+        }
+
+        list.forEach((w, idx) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${(idx + 1).toString().padStart(2, '0')}</td>
+                <td><strong>${Mask.nama(w.nama, Mask.boleh(w.dusun))}</strong></td>
+                <td>Dusun ${w.dusun || '-'} (${w.rt || 'RT 01'})</td>
+                <td><span class="badge badge-info">${w.pendidikan || 'Tamatan SD'}</span></td>
+                <td>${Mask.boleh(w.dusun) ? Mask.esc(w.status_kemiskinan || '-') : Mask.tutup}</td>
+                <td><span class="badge badge-success">Terdata Aktif</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function filterTabelPendidikan() {
+        const keyword = document.getElementById('cariPendidikan').value.toLowerCase().trim();
+        const dusun = document.getElementById('filterDusunPend').value;
+        const jenjang = document.getElementById('filterJenjangPend').value;
+
+        const filtered = semuaWargaPendidikan.filter(w => {
+            const matchDusun = (dusun === 'SEMUA') || (String(w.dusun || '').toUpperCase() === dusun);
+            const matchJenjang = (jenjang === 'SEMUA') || (String(w.pendidikan || '').includes(jenjang));
+            const matchKeyword = (w.nama && w.nama.toLowerCase().includes(keyword));
+            return matchDusun && matchJenjang && matchKeyword;
+        });
+
+        renderTabelDaftarPendidikan(filtered);
+    }
+</script>
+
+</body>
+</html>

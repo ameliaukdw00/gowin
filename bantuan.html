@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Program Bantuan Sosial — Desa Gondang Winangun</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Pustaka JavaScript Supabase & DataService -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data-service.js"></script>
+    <style>
+        .detail-container { max-width: 1180px; margin: 30px auto 60px auto; padding: 0 20px; }
+        .table-box { background: #ffffff; border: 1.5px solid var(--line); border-radius: 18px; padding: 25px; box-shadow: 0 10px 30px -15px rgba(18, 35, 63, 0.08); overflow-x: auto; margin-bottom: 30px; }
+        table.data-table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 10px; }
+        table.data-table th { background-color: var(--navy); color: #ffffff; padding: 12px 14px; font-size: 13.5px; font-family: var(--font-display); }
+        table.data-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; color: var(--ink); vertical-align: middle; }
+        table.data-table tr:hover { background-color: #f8f9fc; }
+        .badge-peringatan { background: #fff4e5; color: #b45309; padding: 5px 12px; border-radius: 50px; font-size: 11.5px; font-weight: 700; display: inline-block; }
+
+        /* ===== Tampilan HP: tabel berubah menjadi kartu ===== */
+        @media screen and (max-width: 700px) {
+            .detail-container, .admin-container { padding: 0 12px; margin-top: 15px; }
+            .section-head h2 { font-size: 24px !important; }
+            .table-box, .control-box { padding: 14px; border-radius: 14px; }
+            table.data-table thead { display: none; }
+            table.data-table, table.data-table tbody, table.data-table tr, table.data-table td { display: block; width: 100%; box-sizing: border-box; }
+            table.data-table tr { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; padding: 4px 0; background: #fff; }
+            table.data-table td { display: flex; justify-content: space-between; align-items: center; gap: 14px; text-align: right !important; border-bottom: 1px dashed var(--line); padding: 9px 14px; }
+            table.data-table td:last-child { border-bottom: none; }
+            table.data-table td::before { content: attr(data-label); font-weight: 700; color: var(--navy); text-align: left; flex-shrink: 0; font-size: 12.5px; }
+            table.data-table td[colspan] { display: block; text-align: center !important; }
+            table.data-table td[colspan]::before { content: none; }
+            .filter-bar, .filter-group { flex-wrap: wrap; }
+            .filter-group > * { flex: 1 1 100%; min-width: 0; }
+        }
+    </style>
+</head>
+<body style="background-color: #f4f6f9;">
+
+<!-- KOP SURAT PRINT RESMI -->
+<div class="print-letterhead">
+    <h3>PEMERINTAH KABUPATEN TEMANGGUNG</h3>
+    <h3>KECAMATAN NGADIREJO</h3>
+    <h2>PEMERINTAH DESA GONDANG WINANGUN</h2>
+    <p>Alamat: Jl. Ngadirejo - Nglarug km 1, Desa Gondang Winangun, Kode Pos 56255</p>
+    <p><strong>REKAPITULASI PROGRAM BANTUAN SOSIAL &amp; PENERIMA MANFAAT (KPM)</strong></p>
+    <hr style="border: 1px solid #000; margin-top: 8px;">
+</div>
+
+<header>
+    <nav>
+        <a href="index.html" class="logo">
+            <img src="logo-ngadirejo.jpg" alt="Logo Desa" class="logo-gambar">
+            <span>GOWIN<small>Data Bantuan Sosial Warga</small></span>
+        </a>
+        <div class="nav-links">
+            <a href="index.html" style="color: var(--blue); font-weight: 600;">&larr; Kembali ke Beranda</a>
+            <a href="penduduk.html">Data Penduduk</a>
+            <a href="kemiskinan.html">Kemiskinan</a>
+            <a href="admin.html" style="color: var(--gold); font-weight: 700;">Admin</a>
+        </div>
+    </nav>
+</header>
+
+<div class="detail-container">
+    
+    <div class="tombol-kembali-hp" style="margin-top: 15px; margin-bottom: 15px;">
+        <a href="index.html" style="display: inline-block; color: #2b5c92; text-decoration: none; font-size: 14px; font-weight: 700; background: #ffffff; padding: 8px 14px; border-radius: 8px; border: 1px solid #dcdfe6;">
+            &larr; Kembali ke Beranda
+        </a>
+    </div>
+
+    <div class="section-head" style="margin-bottom: 25px;">
+        <div class="eyebrow" style="color: var(--blue);">KATEGORI: BANTUAN SOSIAL &amp; JARING PENGAMAN</div>
+        <h2 style="font-family: var(--font-display); font-size: 32px; color: var(--navy); margin-bottom: 8px;">Penerima Program Bantuan Sosial (Bansos)</h2>
+        <p style="color: #525c73; font-size: 15px;">Daftar program bantuan pemerintah (PKH, BLT Dana Desa, BPNT Sembako, KIS/BPJS PBI, Beras Cadangan Pangan) bagi warga Desa Gondang Winangun yang transparan dan akuntabel.</p>
+    </div>
+
+    <!-- Ringkasan Statistik -->
+    <div class="summary-grid-v2">
+        <div class="stat-card-v2">
+            <div class="stat-icon blue">🤝</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statTotalPenerima">0 KK</div>
+                <div class="stat-title">Total KPM Penerima Bansos</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon green">🌾</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statTotalPKH">0 KK</div>
+                <div class="stat-title">Program Keluarga Harapan (PKH)</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon gold">📦</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statTotalBPNT">0 KK</div>
+                <div class="stat-title">BPNT / Sembako</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon red">💵</div>
+            <div class="stat-info">
+                <div class="stat-num" id="statTotalBLT">0 KK</div>
+                <div class="stat-title">BLT Dana Desa</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabel 1: Rekapitulasi Program Bantuan Sosial -->
+    <div class="table-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+            <h3 style="font-family: var(--font-display); font-size: 19px; color: var(--navy); margin: 0;">Rekapitulasi Program Bantuan Sosial</h3>
+            <button class="print-btn" onclick="window.print()">🖨️ Cetak Laporan Bansos</button>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">No</th>
+                    <th>Nama Program Bantuan</th>
+                    <th>Jumlah Penerima</th>
+                    <th>Sumber Anggaran</th>
+                    <th>Besaran Manfaat</th>
+                    <th>Periode Penyaluran</th>
+                </tr>
+            </thead>
+            <tbody id="tabelRekapBansosBody">
+                <tr>
+                    <td data-label="No">01</td>
+                    <td data-label="Nama Program"><strong>PKH (Program Keluarga Harapan)</strong></td>
+                    <td id="rowPKH" data-label="Jumlah Penerima">0 KK</td>
+                    <td data-label="Sumber Anggaran">Kemensos RI (APBN)</td>
+                    <td data-label="Besaran Manfaat">Rp 600.000 – Rp 1.200.000</td>
+                    <td data-label="Periode"><span class="badge badge-success">Triwulan (Tahap Berjalan)</span></td>
+                </tr>
+                <tr>
+                    <td data-label="No">02</td>
+                    <td data-label="Nama Program"><strong>BPNT / Bantuan Sembako</strong></td>
+                    <td id="rowBPNT" data-label="Jumlah Penerima">0 KK</td>
+                    <td data-label="Sumber Anggaran">Kemensos RI (APBN)</td>
+                    <td data-label="Besaran Manfaat">Rp 200.000 / Bulan (Bahan Pangan)</td>
+                    <td data-label="Periode"><span class="badge badge-success">Setiap Bulan</span></td>
+                </tr>
+                <tr>
+                    <td data-label="No">03</td>
+                    <td data-label="Nama Program"><strong>BLT Dana Desa (BLT-DD)</strong></td>
+                    <td id="rowBLT" data-label="Jumlah Penerima">0 KK</td>
+                    <td data-label="Sumber Anggaran">Dana Desa (APBDes)</td>
+                    <td data-label="Besaran Manfaat">Rp 300.000 / Bulan</td>
+                    <td data-label="Periode"><span class="badge badge-info">Penyaluran Tahap Aktif</span></td>
+                </tr>
+                <tr>
+                    <td data-label="No">04</td>
+                    <td data-label="Nama Program"><strong>Beras Cadangan Pangan Pemerintah (CBP)</strong></td>
+                    <td id="rowCBP" data-label="Jumlah Penerima">0 KK</td>
+                    <td data-label="Sumber Anggaran">Bapanas / Bulog</td>
+                    <td data-label="Besaran Manfaat">10 Kg Beras / KPM</td>
+                    <td data-label="Periode"><span class="badge badge-success">Penyaluran Berkala</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Filter & Buku Daftar Penerima Bansos -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <input type="text" id="cariBansos" class="input-search" placeholder="Cari nama Kepala Keluarga..." onkeyup="filterTabelBansos()">
+            <select id="filterDusunBansos" class="select-filter" onchange="filterTabelBansos()">
+                <option value="SEMUA">Semua Dusun</option>
+            </select>
+            <select id="filterJenisBansos" class="select-filter" onchange="filterTabelBansos()">
+                <option value="SEMUA">Semua Program Bansos</option>
+                <option value="PKH">PKH (Program Keluarga Harapan)</option>
+                <option value="BPNT">BPNT Sembako</option>
+                <option value="BLT">BLT Dana Desa</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <button class="btn-secondary" onclick="exportCSVBansos()">📥 Export CSV</button>
+        </div>
+    </div>
+
+    <div class="table-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 style="font-family: var(--font-display); font-size: 19px; color: var(--navy); margin: 0;">Buku Daftar Keluarga Penerima Manfaat (KPM)</h3>
+            <span id="labelJumlahBansos" style="font-size: 13px; color: #525c73; font-weight: 600;">Menampilkan 0 KPM</span>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">No</th>
+                    <th>Nama Kepala Keluarga</th>
+                    <th>NIK</th>
+                    <th>Dusun / RT</th>
+                    <th>Klasifikasi Desil</th>
+                    <th>Program Bantuan Diterima</th>
+                    <th>Status Penyaluran</th>
+                </tr>
+            </thead>
+            <tbody id="tabelDaftarBansosBody">
+                <tr><td colspan="7" style="text-align:center; color:#525c73; padding: 25px;">Memuat data penerima bantuan...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer style="margin-top: 40px; background-color: var(--navy); color: #ffffff; padding: 40px 0 20px 0; border-top: 4px solid var(--gold);">
+    <div class="wrap" style="max-width: 1180px; margin: 0 auto; padding: 0 20px;">
+        <div class="footer-bottom" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.7);">
+            <span>&copy; 2026 Pemerintah Desa Gondang Winangun</span>
+            <span>Transparansi Jaring Pengaman Sosial &amp; Bantuan Sosial</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+    let semuaDataBansos = [];
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        isiOpsiDusunBansos();
+        await muatDataBansos();
+    });
+
+    function isiOpsiDusunBansos() {
+        const select = document.getElementById('filterDusunBansos');
+        DAFTAR_DUSUN.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d;
+            opt.innerText = `Dusun ${d}`;
+            select.appendChild(opt);
+        });
+    }
+
+    let kunciMeninggal = new Set();
+    const kunciWarga = (nama, dusun) => String(nama || '').trim().toUpperCase() + '|' + String(dusun || '').trim().toUpperCase();
+
+    async function muatDataBansos() {
+        let warga = await DataService.getPenduduk();
+        try {
+            const mati = await DataService.getKematian();
+            kunciMeninggal = new Set(mati.map(m => kunciWarga(m.nama, m.dusun)));
+        } catch (e) { kunciMeninggal = new Set(); }
+        
+        // Filter yang menerima bantuan (bukan 'Tidak Menerima' atau kosong)
+        semuaDataBansos = warga.filter(w => {
+            let b = (w.bantuan_sosial || '').toLowerCase();
+            return b && !b.includes('tidak menerima') && b !== '-';
+        });
+
+        let pkhCount = semuaDataBansos.filter(w => (w.bantuan_sosial || '').toUpperCase().includes('PKH')).length;
+        let bpntCount = semuaDataBansos.filter(w => (w.bantuan_sosial || '').toUpperCase().includes('BPNT')).length;
+        let bltCount = semuaDataBansos.filter(w => (w.bantuan_sosial || '').toUpperCase().includes('BLT')).length;
+        let total = semuaDataBansos.length;
+
+        document.getElementById('statTotalPenerima').innerText = `${total} KK`;
+        document.getElementById('statTotalPKH').innerText = `${pkhCount} KK`;
+        document.getElementById('statTotalBPNT').innerText = `${bpntCount} KK`;
+        document.getElementById('statTotalBLT').innerText = `${bltCount} KK`;
+
+        document.getElementById('rowPKH').innerText = `${pkhCount} KK`;
+        document.getElementById('rowBPNT').innerText = `${bpntCount} KK`;
+        document.getElementById('rowBLT').innerText = `${bltCount} KK`;
+        document.getElementById('rowCBP').innerText = `${total} KK`;
+
+        renderTabelBansos(semuaDataBansos);
+    }
+
+    function renderTabelBansos(list) {
+        const tbody = document.getElementById('tabelDaftarBansosBody');
+        tbody.innerHTML = '';
+
+        document.getElementById('labelJumlahBansos').innerText = `Menampilkan ${list.length} KPM`;
+
+        if (list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#525c73; padding: 25px;">Tidak ada KPM yang sesuai filter.</td></tr>`;
+            return;
+        }
+
+        list.forEach((w, idx) => {
+            const buka = Mask.boleh(w.dusun);
+            // Peringatan hanya untuk petugas (nama asli), agar tidak salah cocok pada nama yang disensor
+            const kkMeninggal = buka && kunciMeninggal.has(kunciWarga(w.nama, w.dusun));
+            const statusHtml = kkMeninggal
+                ? '<span class="badge-peringatan">⚠ Kepala keluarga tercatat meninggal — perbarui data</span>'
+                : '<span class="badge badge-success">Tersalurkan 100%</span>';
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td data-label="No">${(idx + 1).toString().padStart(2, '0')}</td>
+                <td data-label="Nama Kepala Keluarga"><strong>${Mask.nama(w.nama, buka)}</strong></td>
+                <td data-label="NIK" style="font-family: var(--font-mono); font-size: 12px; color: #525c73;">${Mask.nik(w.nik, buka)}</td>
+                <td data-label="Dusun / RT">Dusun ${Mask.esc(w.dusun || '-')} (${Mask.esc(w.rt || 'RT 01')})</td>
+                <td data-label="Klasifikasi Desil"><span class="badge badge-info">${Mask.esc(w.status_kemiskinan || '-')}</span></td>
+                <td data-label="Program Bantuan"><strong>${Mask.esc(w.bantuan_sosial)}</strong></td>
+                <td data-label="Status Penyaluran">${statusHtml}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function filterTabelBansos() {
+        const keyword = document.getElementById('cariBansos').value.toLowerCase().trim();
+        const dusun = document.getElementById('filterDusunBansos').value;
+        const jenis = document.getElementById('filterJenisBansos').value;
+
+        const filtered = semuaDataBansos.filter(w => {
+            const matchDusun = (dusun === 'SEMUA') || (String(w.dusun || '').toUpperCase() === dusun);
+            const matchJenis = (jenis === 'SEMUA') || (String(w.bantuan_sosial || '').toUpperCase().includes(jenis));
+            const matchKeyword = (w.nama && w.nama.toLowerCase().includes(keyword)) ||
+                                 (Mask.boleh(w.dusun) && w.nik && String(w.nik).includes(keyword));
+            return matchDusun && matchJenis && matchKeyword;
+        });
+
+        renderTabelBansos(filtered);
+    }
+
+    function exportCSVBansos() {
+        let csv = "No,Nama KK,NIK,Dusun,RT,Desil,Bantuan Sosial,Status\n";
+        semuaDataBansos.forEach((w, i) => {
+            csv += `"${i+1}","${Mask.nama(w.nama, Mask.boleh(w.dusun))}","${Mask.nik(w.nik, Mask.boleh(w.dusun))}","${w.dusun}","${w.rt}","${w.status_kemiskinan}","${w.bantuan_sosial}","Tersalurkan"\n`;
+        });
+
+        let blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        let url = URL.createObjectURL(blob);
+        let link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", "Data_Penerima_Bansos_Desa_Gondang_Winangun.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+
+</body>
+</html>

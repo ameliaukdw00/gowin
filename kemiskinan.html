@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Kemiskinan & Kesejahteraan — Desa Gondang Winangun</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="print.css" media="print">
+    <!-- Pustaka JavaScript Supabase & DataService -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data-service.js"></script>
+    <style>
+        .detail-container { max-width: 1180px; margin: 30px auto 60px auto; padding: 0 20px; }
+        .table-box { background: #ffffff; border: 1.5px solid var(--line); border-radius: 18px; padding: 25px; box-shadow: 0 10px 30px -15px rgba(18, 35, 63, 0.08); overflow-x: auto; margin-bottom: 30px; }
+        table.data-table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 10px; }
+        table.data-table th { background-color: var(--navy); color: #ffffff; padding: 12px 14px; font-size: 13.5px; font-family: var(--font-display); }
+        table.data-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; color: var(--ink); vertical-align: middle; }
+        table.data-table tr:hover { background-color: #f8f9fc; }
+        .th-desil { text-align: center; font-size: 12px !important; padding: 10px 6px !important; white-space: nowrap; }
+        td.td-desil { text-align: center; padding: 10px 6px !important; }
+        td.td-desil.nol { color: #b0b6c3; }
+    </style>
+</head>
+<body style="background-color: #f4f6f9;">
+
+<!-- KOP SURAT PRINT RESMI -->
+<div class="print-letterhead">
+    <img src="logo-kop.png" class="kop-logo" alt="Lambang Kabupaten Temanggung">
+    <div class="kop-teks">
+    <h3>PEMERINTAH KABUPATEN TEMANGGUNG</h3>
+    <h3>KECAMATAN NGADIREJO</h3>
+    <h2>PEMERINTAH DESA GONDANG WINANGUN</h2>
+    <p>Alamat: Jl. Ngadirejo - Nglarug km 1, Desa Gondang Winangun, Kode Pos 56255</p>
+    <p><strong>DATA TERPADU KESEJAHTERAAN SOSIAL &amp; KLASIFIKASI DESIL KEMISKINAN</strong></p>
+    <hr style="border: 1px solid #000; margin-top: 8px;">
+</div>
+</div>
+<header>
+    <nav>
+        <a href="index.html" class="logo">
+            <img src="logo-ngadirejo.jpg" alt="Logo Desa" class="logo-gambar">
+            <span>GOWIN<small>Data Kemiskinan &amp; Kesejahteraan</small></span>
+        </a>
+        <div class="nav-links">
+            <a href="index.html" style="color: var(--blue); font-weight: 600;">&larr; Kembali ke Beranda</a>
+            <a href="penduduk.html">Data Penduduk</a>
+            <a href="bantuan.html">Bantuan Sosial</a>
+            <a href="admin.html" style="color: var(--gold); font-weight: 700;">Admin</a>
+        </div>
+    </nav>
+</header>
+
+<div class="detail-container">
+    
+    <div class="tombol-kembali-hp" style="margin-top: 15px; margin-bottom: 15px;">
+        <a href="index.html" style="display: inline-block; color: #2b5c92; text-decoration: none; font-size: 14px; font-weight: 700; background: #ffffff; padding: 8px 14px; border-radius: 8px; border: 1px solid #dcdfe6;">
+            &larr; Kembali ke Beranda
+        </a>
+    </div>
+
+    <div class="section-head" style="margin-bottom: 25px;">
+        <div class="eyebrow" style="color: var(--blue);">KATEGORI: KEMISKINAN / KESEJAHTERAAN SOSIAL</div>
+        <h2 style="font-family: var(--font-display); font-size: 32px; color: var(--navy); margin-bottom: 8px;">Klasifikasi Desil Tingkat Kesejahteraan</h2>
+        <p style="color: #525c73; font-size: 15px;">Pemetaan tingkat kesejahteraan keluarga berdasarkan desil kemiskinan (Desil 1 hingga Desil 10) di sembilan dusun. Desil 1–4 menjadi sasaran prioritas penyaluran program bantuan sosial.</p>
+    </div>
+
+    <!-- Ringkasan Statistik -->
+    <div class="summary-grid-v2">
+        <div class="stat-card-v2">
+            <div class="stat-icon red">🔴</div>
+            <div class="stat-info">
+                <div class="stat-num" id="totalDesil1">0 KK</div>
+                <div class="stat-title">Desil 1 (Sangat Miskin)</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon gold">🟠</div>
+            <div class="stat-info">
+                <div class="stat-num" id="totalDesil2">0 KK</div>
+                <div class="stat-title">Desil 2 (Miskin)</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon blue">🟡</div>
+            <div class="stat-info">
+                <div class="stat-num" id="totalDesil34">0 KK</div>
+                <div class="stat-title">Desil 3 &amp; 4 (Hampir/Rentan)</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon green">🟢</div>
+            <div class="stat-info">
+                <div class="stat-num" id="totalDesil510">0 KK</div>
+                <div class="stat-title">Desil 5 – 10 (Lebih Sejahtera)</div>
+            </div>
+        </div>
+        <div class="stat-card-v2">
+            <div class="stat-icon green">🎯</div>
+            <div class="stat-info">
+                <div class="stat-num" id="totalSasaranBansos">0 KK</div>
+                <div class="stat-title">Total KK Sasaran Prioritas (Desil 1–4)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabel Rekapitulasi Kemiskinan 9 Dusun -->
+    <div class="table-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+            <h3 style="font-family: var(--font-display); font-size: 19px; color: var(--navy); margin: 0;">Rekapitulasi Desil per Dusun</h3>
+            <button class="print-btn" onclick="window.print()">🖨️ Cetak Rekap Desil</button>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 40px;">No</th>
+                    <th>Nama Dusun</th>
+                    <th class="th-desil">Desil 1</th>
+                    <th class="th-desil">Desil 2</th>
+                    <th class="th-desil">Desil 3</th>
+                    <th class="th-desil">Desil 4</th>
+                    <th class="th-desil">Desil 5</th>
+                    <th class="th-desil">Desil 6</th>
+                    <th class="th-desil">Desil 7</th>
+                    <th class="th-desil">Desil 8</th>
+                    <th class="th-desil">Desil 9</th>
+                    <th class="th-desil">Desil 10</th>
+                    <th class="th-desil">Total KK</th>
+                </tr>
+            </thead>
+            <tbody id="tabelRekapDesilBody">
+                <tr><td colspan="13" style="text-align:center; color:#525c73; padding: 20px;">Menghitung klasifikasi desil warga...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Filter & Daftar KK Sasaran Kemiskinan -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <input type="text" id="cariKKSasaran" class="input-search" placeholder="Cari nama Kepala Keluarga..." onkeyup="filterTabelSasaran()">
+            <select id="filterDusunSasaran" class="select-filter" onchange="filterTabelSasaran()">
+                <option value="SEMUA">Semua Dusun</option>
+            </select>
+            <select id="filterTingkatDesil" class="select-filter" onchange="filterTabelSasaran()">
+                <option value="SEMUA">Semua Desil (1-10)</option>
+                <option value="PRIORITAS">Sasaran Prioritas (Desil 1-4)</option>
+                <option value="1">Desil 1 (Sangat Miskin)</option>
+                <option value="2">Desil 2 (Miskin)</option>
+                <option value="3">Desil 3 (Hampir Miskin)</option>
+                <option value="4">Desil 4 (Rentan Miskin)</option>
+                <option value="5">Desil 5</option>
+                <option value="6">Desil 6</option>
+                <option value="7">Desil 7</option>
+                <option value="8">Desil 8</option>
+                <option value="9">Desil 9</option>
+                <option value="10">Desil 10 (Paling Sejahtera)</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <button class="btn-secondary" onclick="exportCSVSasaran()">📥 Export CSV</button>
+        </div>
+    </div>
+
+    <!-- Tabel Rincian KK Calon Sasaran Bansos -->
+    <div class="table-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 style="font-family: var(--font-display); font-size: 19px; color: var(--navy); margin: 0;">Daftar KK Sasaran Bantuan Sosial</h3>
+            <span id="labelJumlahSasaran" style="font-size: 13px; color: #525c73; font-weight: 600;">Menampilkan 0 KK</span>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">No</th>
+                    <th>Nama Kepala Keluarga</th>
+                    <th>NIK</th>
+                    <th>Dusun / RT</th>
+                    <th>Tingkat Desil</th>
+                    <th>Kondisi Dinding / Lantai</th>
+                    <th>Status Bantuan Saat Ini</th>
+                </tr>
+            </thead>
+            <tbody id="tabelRincianSasaranBody">
+                <tr><td colspan="7" style="text-align:center; color:#525c73; padding: 25px;">Memuat data rincian sasaran...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer style="margin-top: 40px; background-color: var(--navy); color: #ffffff; padding: 40px 0 20px 0; border-top: 4px solid var(--gold);">
+    <div class="wrap" style="max-width: 1180px; margin: 0 auto; padding: 0 20px;">
+        <div class="footer-bottom" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.7);">
+            <span>&copy; 2026 Pemerintah Desa Gondang Winangun</span>
+            <span>Klasifikasi DTKS &amp; Desil Kemiskinan Terpadu</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+    let wargaDataKemiskinan = [];
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        isiOpsiDusunFilter();
+        await muatDataKemiskinan();
+    });
+
+    function isiOpsiDusunFilter() {
+        const select = document.getElementById('filterDusunSasaran');
+        DAFTAR_DUSUN.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d;
+            opt.innerText = `Dusun ${d}`;
+            select.appendChild(opt);
+        });
+    }
+
+    const LABEL_DESIL = { 1: 'Sangat Miskin', 2: 'Miskin', 3: 'Hampir Miskin', 4: 'Rentan Miskin', 10: 'Paling Sejahtera' };
+    const namaDesil = n => `Desil ${n}` + (LABEL_DESIL[n] ? ` (${LABEL_DESIL[n]})` : '');
+    const nomorDesilWarga = w => DataService.nomorDesil(w.status_kemiskinan);
+    const hitungDesil = list => {
+        const h = Array(11).fill(0);
+        list.forEach(w => { const n = nomorDesilWarga(w); if (n) h[n]++; });
+        return h;
+    };
+    const jumlah = (h, dari, sampai) => h.slice(dari, sampai + 1).reduce((a, b) => a + b, 0);
+
+    async function muatDataKemiskinan() {
+        wargaDataKemiskinan = await DataService.getPenduduk();
+        const h = hitungDesil(wargaDataKemiskinan);
+
+        document.getElementById('totalDesil1').innerText = `${h[1]} KK`;
+        document.getElementById('totalDesil2').innerText = `${h[2]} KK`;
+        document.getElementById('totalDesil34').innerText = `${h[3] + h[4]} KK`;
+        document.getElementById('totalDesil510').innerText = `${jumlah(h, 5, 10)} KK`;
+        document.getElementById('totalSasaranBansos').innerText = `${jumlah(h, 1, 4)} KK`;
+
+        renderRekapPerDusun();
+        filterTabelSasaran();
+    }
+
+    function renderRekapPerDusun() {
+        const tbody = document.getElementById('tabelRekapDesilBody');
+        tbody.innerHTML = '';
+        const grand = Array(11).fill(0);
+
+        const sel = (n, v) => `<td class="td-desil${v === 0 ? ' nol' : ''}">${v === 0 ? '-' : `<strong>${v}</strong>`}</td>`;
+
+        DAFTAR_DUSUN.forEach((dusun, idx) => {
+            const wargaDusun = wargaDataKemiskinan.filter(w => String(w.dusun || '').trim().toUpperCase() === dusun);
+            const h = hitungDesil(wargaDusun);
+            for (let n = 1; n <= 10; n++) grand[n] += h[n];
+
+            let sel10 = '';
+            for (let n = 1; n <= 10; n++) sel10 += sel(n, h[n]);
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${(idx + 1).toString().padStart(2, '0')}</td>
+                <td><strong>Dusun ${dusun}</strong></td>
+                ${sel10}
+                <td class="td-desil"><strong>${jumlah(h, 1, 10)}</strong></td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        let sel10 = '';
+        for (let n = 1; n <= 10; n++) sel10 += sel(n, grand[n]);
+        const trTotal = document.createElement('tr');
+        trTotal.style.background = '#f1f4f9';
+        trTotal.innerHTML = `
+            <td></td>
+            <td><strong>JUMLAH</strong></td>
+            ${sel10}
+            <td class="td-desil"><strong>${jumlah(grand, 1, 10)}</strong></td>
+        `;
+        tbody.appendChild(trTotal);
+    }
+
+    function badgeDesil(n) {
+        const kelas = n === 1 ? 'badge-danger' : n === 2 ? 'badge-warning' : n === 3 ? 'badge-info' : 'badge-neutral';
+        return `<span class="badge ${kelas}">${namaDesil(n)}</span>`;
+    }
+
+    function renderTabelSasaran(list) {
+        const tbody = document.getElementById('tabelRincianSasaranBody');
+        tbody.innerHTML = '';
+        document.getElementById('labelJumlahSasaran').innerText = `Menampilkan ${list.length} KK`;
+
+        if (list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#525c73; padding: 25px;">Tidak ada data yang sesuai filter.</td></tr>`;
+            return;
+        }
+
+        list.forEach((w, idx) => {
+            const buka = Mask.boleh(w.dusun);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${(idx + 1).toString().padStart(2, '0')}</td>
+                <td><strong>${Mask.nama(w.nama, buka)}</strong></td>
+                <td style="font-family: var(--font-mono); font-size: 12px; color: #525c73;">${Mask.nik(w.nik, buka)}</td>
+                <td>Dusun ${Mask.esc(w.dusun || '-')} (${Mask.esc(w.rt || 'RT 01')})</td>
+                <td>${badgeDesil(nomorDesilWarga(w))}</td>
+                <td>${Mask.esc(w.dinding || '-')} / ${Mask.esc(w.lantai || '-')}</td>
+                <td><span class="badge badge-success">${Mask.esc(w.bantuan_sosial || '-')}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function daftarTersaring() {
+        const keyword = document.getElementById('cariKKSasaran').value.toLowerCase().trim();
+        const dusun = document.getElementById('filterDusunSasaran').value;
+        const desil = document.getElementById('filterTingkatDesil').value;
+
+        return wargaDataKemiskinan.filter(w => {
+            const n = nomorDesilWarga(w);
+            if (!n) return false;
+            const matchDusun = (dusun === 'SEMUA') || (String(w.dusun || '').toUpperCase() === dusun);
+            const matchDesil = desil === 'SEMUA' || (desil === 'PRIORITAS' ? n <= 4 : n === Number(desil));
+            const matchKeyword = (w.nama && w.nama.toLowerCase().includes(keyword)) ||
+                                 (Mask.boleh(w.dusun) && w.nik && String(w.nik).includes(keyword));
+            return matchDusun && matchDesil && matchKeyword;
+        });
+    }
+
+    function filterTabelSasaran() {
+        renderTabelSasaran(daftarTersaring());
+    }
+
+    function exportCSVSasaran() {
+        const filtered = daftarTersaring();
+        if (filtered.length === 0) return alert("Tidak ada data untuk diexport.");
+
+        let csv = "No,Nama KK,NIK,Dusun,RT,Desil,Kondisi Rumah,Bantuan Sosial\n";
+        filtered.forEach((w, i) => {
+            const buka = Mask.boleh(w.dusun);
+            csv += `"${i+1}","${Mask.nama(w.nama, buka)}","${Mask.nik(w.nik, buka)}","${w.dusun}","${w.rt}","Desil ${nomorDesilWarga(w)}","${w.dinding}/${w.lantai}","${w.bantuan_sosial}"\n`;
+        });
+
+        let blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        let url = URL.createObjectURL(blob);
+        let link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", "Data_Desil_Kemiskinan_Desa_Gondang_Winangun.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+
+</body>
+</html>
